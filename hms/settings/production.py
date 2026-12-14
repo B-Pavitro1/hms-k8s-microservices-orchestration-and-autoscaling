@@ -1,3 +1,7 @@
+import os
+
+from django.core.exceptions import ImproperlyConfigured
+
 from .base import *  # noqa: F401,F403
 
 DEBUG = False
@@ -13,5 +17,10 @@ SECURE_HSTS_PRELOAD = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 
-if SECRET_KEY == "dev-only-insecure-key-change-me":  # noqa: F405
-    raise RuntimeError("DJANGO_SECRET_KEY must be set in production")
+if not SECRET_KEY:  # noqa: F405
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set in production")
+
+if not ALLOWED_HOSTS or ALLOWED_HOSTS == ["*"]:  # noqa: F405
+    raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS must be an explicit host list in production")
+
+CORS_ALLOW_ALL_ORIGINS = False

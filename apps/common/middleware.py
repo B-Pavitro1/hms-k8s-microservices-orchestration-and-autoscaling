@@ -1,9 +1,26 @@
 """Cross-cutting request middleware for CSRF hardening and metrics."""
 from __future__ import annotations
 
+import re
+
 from django.http import HttpResponseForbidden, JsonResponse
 
 from apps.common.metrics import REQUEST_COUNT, REQUEST_LATENCY
+
+# Collapse record identifiers so Prometheus labels never carry MRNs or codes.
+_SENSITIVE_PATH = re.compile(
+    r"(MRN|DOC|APT|INV)-[A-Za-z0-9]+|/patients/[^/]+|/doctors/[^/]+|"
+    r"/appointments/[^/]+|/invoices/[^/]+|/notifications/[^/]+",
+    re.IGNORECASE,
+)
+
+
+def _safe_path(path: str) -> str:
+    cleaned = path.split("?")[0]
+    cleaned = _SENSITIVE_PATH.sub("/:id", cleaned)
+    # Also scrub pure numeric IDs.
+    cleaned = re.sub(r"/\d+(?=/|$)", "/:id", cleaned)
+    return cleaned[:120]
 
 
 class SecFetchSiteMiddleware:
@@ -38,7 +55,7 @@ class RequestMetricsMiddleware:
         start = time.perf_counter()
         response = self.get_response(request)
         elapsed = time.perf_counter() - start
-        path = request.path.split("?")[0]
+        path = _safe_path(request.path)
         REQUEST_COUNT.labels(method=request.method, path=path, status=response.status_code).inc()
         REQUEST_LATENCY.labels(method=request.method, path=path).observe(elapsed)
         return response

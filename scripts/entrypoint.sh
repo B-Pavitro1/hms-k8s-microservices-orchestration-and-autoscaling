@@ -1,7 +1,12 @@
 #!/usr/bin/env sh
 set -eu
 
-echo "[entrypoint] service=${DJANGO_SERVICE:-portal} env=${APP_ENV:-local}"
+echo "[entrypoint] service=${DJANGO_SERVICE:-portal} env=${APP_ENV:-unknown}"
+
+if [ -z "${DJANGO_SECRET_KEY:-}" ]; then
+  echo "DJANGO_SECRET_KEY is required" >&2
+  exit 1
+fi
 
 python manage.py migrate --noinput
 

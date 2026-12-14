@@ -3,8 +3,9 @@ FROM python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    DJANGO_SETTINGS_MODULE=hms.settings.local \
+    DJANGO_SETTINGS_MODULE=hms.settings.production \
     DJANGO_SERVICE=portal \
+    DJANGO_DEBUG=false \
     PORT=8000
 
 WORKDIR /app
@@ -18,8 +19,11 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY . .
 
+# collectstatic needs a throwaway key at image build time only
 RUN chmod +x /app/scripts/entrypoint.sh \
-    && python manage.py collectstatic --noinput || true
+    && DJANGO_SECRET_KEY=build-time-collectstatic-only \
+       DJANGO_ALLOWED_HOSTS=localhost \
+       python manage.py collectstatic --noinput
 
 EXPOSE 8000
 

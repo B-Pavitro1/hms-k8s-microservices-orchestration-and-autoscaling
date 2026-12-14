@@ -1,4 +1,8 @@
-"""Prometheus metrics used by all HMS services."""
+"""Prometheus metrics used by all HMS services.
+
+Labels are limited to aggregate operational dimensions — never patient
+identifiers, names, or medical record numbers.
+"""
 from prometheus_client import Counter, Gauge, Histogram, generate_latest, CONTENT_TYPE_LATEST
 
 REQUEST_COUNT = Counter(
@@ -14,7 +18,7 @@ REQUEST_LATENCY = Histogram(
 )
 ACTIVE_APPOINTMENTS = Gauge(
     "hms_active_appointments",
-    "Appointments currently scheduled or in-progress",
+    "Count of appointments currently scheduled or in-progress (aggregate only)",
 )
 POD_REPLICAS_DESIRED = Gauge(
     "hms_pod_replicas_desired",

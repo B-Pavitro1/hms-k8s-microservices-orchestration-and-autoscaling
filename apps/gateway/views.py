@@ -5,19 +5,16 @@ import requests
 from django.conf import settings
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
 
 from apps.appointments.models import Appointment
-from apps.appointments.serializers import AppointmentSerializer
 from apps.billing.models import Invoice
-from apps.billing.serializers import InvoiceSerializer
+from apps.common.identity import require_viewer
+from apps.common.permissions import CursorIdentityAuthentication, IsCursorAuthenticated
 from apps.doctors.models import Doctor
-from apps.doctors.serializers import DoctorSerializer
 from apps.notifications.models import Notification
-from apps.notifications.serializers import NotificationSerializer
 from apps.patients.models import Patient
-from apps.patients.serializers import PatientSerializer
 
 
 def _proxy_get(service: str, path: str):
@@ -32,6 +29,8 @@ def _proxy_get(service: str, path: str):
 
 
 @api_view(["GET"])
+@authentication_classes([CursorIdentityAuthentication])
+@permission_classes([IsCursorAuthenticated])
 def aggregate_overview(request):
     """Aggregate counts across microservices (local DB or remote)."""
     if settings.LOCAL_DATA_MODE:
@@ -67,8 +66,9 @@ def aggregate_overview(request):
     return Response(summary)
 
 
+@require_viewer
 @require_GET
-def gateway_routes(_request):
+def gateway_routes(request):
     return JsonResponse(
         {
             "gateway": "hms-api-gateway",
@@ -84,5 +84,6 @@ def gateway_routes(_request):
                 "/metrics",
             ],
             "environment": settings.APP_ENV,
+            "viewer": request.viewer.get("name") if getattr(request, "viewer", None) else None,
         }
     )

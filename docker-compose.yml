@@ -1,14 +1,18 @@
+# Secrets come from the environment / a local .env file (gitignored).
+# Copy .env.example → .env and set values before `docker compose up`.
+
 x-hms-env: &hms-env
   DJANGO_SETTINGS_MODULE: hms.settings.dev
   APP_ENV: dev
-  DJANGO_SECRET_KEY: compose-dev-secret-change-me
-  DJANGO_DEBUG: "true"
-  DJANGO_ALLOWED_HOSTS: "*"
-  DATABASE_URL: postgres://hms:hms_dev_password@postgres:5432/hms
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+  DATABASE_URL: postgres://${POSTGRES_USER:-hms}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-hms}
   REDIS_URL: redis://redis:6379/0
   CELERY_BROKER_URL: redis://redis:6379/1
   CELERY_TASK_ALWAYS_EAGER: "false"
   LOCAL_DATA_MODE: "true"
+  METRICS_SCRAPE_TOKEN: ${METRICS_SCRAPE_TOKEN:-}
   PATIENT_SERVICE_URL: http://patient-service:8000
   DOCTOR_SERVICE_URL: http://doctor-service:8000
   APPOINTMENT_SERVICE_URL: http://appointment-service:8000
@@ -19,15 +23,15 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: hms
-      POSTGRES_USER: hms
-      POSTGRES_PASSWORD: hms_dev_password
+      POSTGRES_DB: ${POSTGRES_DB:-hms}
+      POSTGRES_USER: ${POSTGRES_USER:-hms}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U hms -d hms"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 10

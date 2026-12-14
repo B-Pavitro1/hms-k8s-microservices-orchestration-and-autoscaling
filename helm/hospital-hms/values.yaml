@@ -8,9 +8,10 @@ global:
   djangoSettingsModule: hms.settings.dev
 
 secrets:
+  # Prefer creating the Secret outside Helm; leave create=false in real clusters.
   create: true
-  djangoSecretKey: replace-me
-  databaseUrl: postgres://hms:replace-me@postgres:5432/hms
+  djangoSecretKey: ""
+  databaseUrl: ""
 
 config:
   djangoDebug: "false"

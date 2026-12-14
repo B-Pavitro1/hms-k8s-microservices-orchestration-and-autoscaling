@@ -10,12 +10,14 @@ from django.views.decorators.http import require_http_methods
 
 from apps.appointments.models import Appointment
 from apps.billing.models import Invoice
+from apps.common.identity import require_viewer
 from apps.dashboard.orchestration import get_environment_profile
 from apps.doctors.models import Doctor
 from apps.notifications.models import Notification
 from apps.patients.models import Patient
 
 
+@require_viewer
 def home(request):
     env = request.GET.get("env")
     profile = get_environment_profile(env)
@@ -46,6 +48,7 @@ def home(request):
     return render(request, "dashboard/home.html", context)
 
 
+@require_viewer
 def orchestration(request):
     env = request.GET.get("env")
     profile = get_environment_profile(env)
@@ -56,6 +59,7 @@ def orchestration(request):
     )
 
 
+@require_viewer
 def patients_list(request):
     q = request.GET.get("q", "").strip()
     qs = Patient.objects.all()
@@ -70,6 +74,7 @@ def patients_list(request):
     )
 
 
+@require_viewer
 def patient_detail(request, mrn: str):
     patient = get_object_or_404(Patient, mrn=mrn)
     appointments = Appointment.objects.filter(patient_mrn=mrn)[:20]
@@ -87,6 +92,7 @@ def patient_detail(request, mrn: str):
     )
 
 
+@require_viewer
 def doctors_list(request):
     q = request.GET.get("q", "").strip()
     qs = Doctor.objects.all()
@@ -101,6 +107,7 @@ def doctors_list(request):
     )
 
 
+@require_viewer
 def appointments_list(request):
     status = request.GET.get("status", "")
     qs = Appointment.objects.all()
@@ -119,6 +126,7 @@ def appointments_list(request):
     )
 
 
+@require_viewer
 @require_http_methods(["GET", "POST"])
 def appointment_create(request):
     doctors = Doctor.objects.filter(status="available")
@@ -170,6 +178,7 @@ def appointment_create(request):
     )
 
 
+@require_viewer
 def billing_list(request):
     invoices = Invoice.objects.all()[:100]
     return render(
@@ -179,6 +188,7 @@ def billing_list(request):
     )
 
 
+@require_viewer
 def notifications_list(request):
     items = Notification.objects.all()[:100]
     return render(
@@ -188,6 +198,7 @@ def notifications_list(request):
     )
 
 
+@require_viewer
 def architecture(request):
     return render(
         request,
