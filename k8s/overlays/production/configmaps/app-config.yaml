@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hms-config
+  namespace: hms
+data:
+  APP_ENV: "production"
+  DJANGO_SETTINGS_MODULE: "hms.settings.production"
+  DJANGO_DEBUG: "false"

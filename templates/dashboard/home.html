@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Operations · {{ APP_NAME }}{% endblock %}
+{% block eyebrow %}Live hospital operations{% endblock %}
+{% block heading %}Care floor & cluster pulse{% endblock %}
+{% block content %}
+<section class="hero-ops">
+  <div class="hero-copy">
+    <p class="lede">MedScale HMS runs patient, doctor, appointment, billing, and notification microservices on Kubernetes with environment-specific autoscaling for local, dev, staging, and production.</p>
+    <div class="cta-row">
+      <a class="btn primary" href="{% url 'orchestration' %}?env={{ profile.key }}">View orchestration</a>
+      <a class="btn ghost" href="{% url 'appointment-create' %}">Schedule appointment</a>
+    </div>
+  </div>
+  <div class="hero-panel">
+    <div class="metric">
+      <span>Desired pods</span>
+      <strong data-count="{{ profile.total_desired_pods }}">{{ profile.total_desired_pods }}</strong>
+    </div>
+    <div class="metric">
+      <span>Namespace</span>
+      <strong>{{ profile.namespace }}</strong>
+    </div>
+    <div class="metric">
+      <span>HPA</span>
+      <strong>{% if profile.autoscaling_enabled %}Enabled{% else %}Manual{% endif %}</strong>
+    </div>
+    <div class="metric">
+      <span>Cluster</span>
+      <strong>{{ profile.cluster }}</strong>
+    </div>
+  </div>
+</section>
+
+<section class="stat-grid">
+  <article><span>Patients</span><strong>{{ stats.patients }}</strong></article>
+  <article><span>Doctors</span><strong>{{ stats.doctors }}</strong></article>
+  <article><span>Active visits</span><strong>{{ stats.active_appointments }}</strong></article>
+  <article><span>Open invoices</span><strong>{{ stats.invoices_open }}</strong></article>
+  <article><span>Collected</span><strong>${{ stats.revenue }}</strong></article>
+  <article><span>Pending alerts</span><strong>{{ stats.notifications_pending }}</strong></article>
+</section>
+
+<section class="split">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Upcoming & active appointments</h2>
+      <a href="{% url 'appointments' %}">All</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Code</th><th>Patient</th><th>Doctor</th><th>When</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for a in upcoming %}
+          <tr>
+            <td>{{ a.confirmation_code }}</td>
+            <td>{{ a.patient_name }}</td>
+            <td>{{ a.doctor_name }}</td>
+            <td>{{ a.scheduled_at|date:"M j, H:i" }}</td>
+            <td><span class="badge status-{{ a.status }}">{{ a.get_status_display }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5">No appointments yet. Seed demo data or create one.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Service mesh snapshot</h2>
+      <a href="{% url 'architecture' %}">Map</a>
+    </div>
+    <ul class="service-list">
+      {% for s in profile.services %}
+      <li>
+        <div>
+          <strong>{{ s.name }}</strong>
+          <span>{{ s.description|truncatechars:72 }}</span>
+        </div>
+        <em>{{ s.desired_replicas }}×</em>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endblock %}

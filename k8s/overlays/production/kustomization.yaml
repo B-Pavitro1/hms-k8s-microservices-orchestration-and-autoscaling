@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: hms-production
+resources:
+  - ../../base
+patches:
+  - path: configmaps/app-config.yaml
+  - path: deployments/replicas.yaml
+  - path: hpa/hpa-patch.yaml
+  - path: ingress/ingress-patch.yaml
+images:
+  - name: ghcr.io/example/hospital-hms
+    newTag: production
+namePrefix: ""
+commonLabels:
+  environment: production

@@ -1,0 +1,64 @@
+image:
+  repository: ghcr.io/example/hospital-hms
+  tag: latest
+  pullPolicy: IfNotPresent
+
+global:
+  environment: dev
+  djangoSettingsModule: hms.settings.dev
+
+secrets:
+  create: true
+  djangoSecretKey: replace-me
+  databaseUrl: postgres://hms:replace-me@postgres:5432/hms
+
+config:
+  djangoDebug: "false"
+  localDataMode: "false"
+  allowedHosts: "*"
+  redisUrl: redis://redis:6379/0
+  celeryBrokerUrl: redis://redis:6379/1
+
+ingress:
+  enabled: true
+  className: nginx
+  host: hms.local
+  tls: false
+
+services:
+  api-gateway:
+    role: gateway
+    replicas: 1
+  patient-service:
+    role: patient
+    replicas: 1
+  doctor-service:
+    role: doctor
+    replicas: 1
+  appointment-service:
+    role: appointment
+    replicas: 1
+  billing-service:
+    role: billing
+    replicas: 1
+  notification-service:
+    role: notification
+    replicas: 1
+  portal:
+    role: portal
+    replicas: 1
+
+hpa:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+  cpuTarget: 70
+  memoryTarget: 80
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

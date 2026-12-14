@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ patient.full_name }} · {{ APP_NAME }}{% endblock %}
+{% block eyebrow %}Medical record{% endblock %}
+{% block heading %}{{ patient.full_name }}{% endblock %}
+{% block content %}
+<section class="detail-grid">
+  <article class="panel">
+    <h2>Demographics</h2>
+    <dl class="kv">
+      <div><dt>MRN</dt><dd>{{ patient.mrn }}</dd></div>
+      <div><dt>Status</dt><dd>{{ patient.get_status_display }}</dd></div>
+      <div><dt>DOB</dt><dd>{{ patient.date_of_birth }}</dd></div>
+      <div><dt>Blood type</dt><dd>{{ patient.blood_type|default:"—" }}</dd></div>
+      <div><dt>Phone</dt><dd>{{ patient.phone|default:"—" }}</dd></div>
+      <div><dt>Email</dt><dd>{{ patient.email|default:"—" }}</dd></div>
+      <div><dt>Address</dt><dd>{{ patient.address|default:"—" }}</dd></div>
+      <div><dt>Emergency</dt><dd>{{ patient.emergency_contact|default:"—" }}</dd></div>
+      <div><dt>Allergies</dt><dd>{{ patient.allergies|default:"None recorded" }}</dd></div>
+    </dl>
+  </article>
+  <article class="panel">
+    <h2>Appointments</h2>
+    <ul class="plain-list">
+      {% for a in appointments %}
+      <li><strong>{{ a.confirmation_code }}</strong> · {{ a.scheduled_at|date:"M j, Y H:i" }} · {{ a.get_status_display }}</li>
+      {% empty %}<li>No appointments</li>{% endfor %}
+    </ul>
+    <h2 class="mt">Invoices</h2>
+    <ul class="plain-list">
+      {% for i in invoices %}
+      <li><strong>{{ i.invoice_number }}</strong> · ${{ i.amount }} · {{ i.get_status_display }}</li>
+      {% empty %}<li>No invoices</li>{% endfor %}
+    </ul>
+  </article>
+</section>
+{% endblock %}

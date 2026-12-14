@@ -1,0 +1,71 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ APP_NAME }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <div class="brand-name">{{ APP_NAME }}</div>
+          <div class="brand-sub">Hospital HMS</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="{% if page == 'home' %}active{% endif %}" href="{% url 'home' %}">Operations</a>
+        <a class="{% if page == 'orchestration' %}active{% endif %}" href="{% url 'orchestration' %}">Orchestration</a>
+        <a class="{% if page == 'architecture' %}active{% endif %}" href="{% url 'architecture' %}">Architecture</a>
+        <a class="{% if page == 'patients' %}active{% endif %}" href="{% url 'patients' %}">Patients</a>
+        <a class="{% if page == 'doctors' %}active{% endif %}" href="{% url 'doctors' %}">Doctors</a>
+        <a class="{% if page == 'appointments' %}active{% endif %}" href="{% url 'appointments' %}">Appointments</a>
+        <a class="{% if page == 'billing' %}active{% endif %}" href="{% url 'billing' %}">Billing</a>
+        <a class="{% if page == 'notifications' %}active{% endif %}" href="{% url 'notifications' %}">Notifications</a>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="env-pill">{{ APP_ENV|upper }} · {{ DJANGO_SERVICE }}</div>
+        <p>Python · Django · Kubernetes · Helm · HPA</p>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">{% block eyebrow %}Kubernetes Microservices{% endblock %}</p>
+          <h1>{% block heading %}{{ APP_NAME }}{% endblock %}</h1>
+        </div>
+        <div class="topbar-actions">
+          {% if profile %}
+          <form method="get" class="env-switch">
+            <label for="env">Environment</label>
+            <select id="env" name="env" onchange="this.form.submit()">
+              {% for e in profile.all_environments %}
+              <option value="{{ e.key }}" {% if e.key == profile.key %}selected{% endif %}>{{ e.label }} ({{ e.pods }} pods)</option>
+              {% endfor %}
+            </select>
+          </form>
+          {% endif %}
+        </div>
+      </header>
+      <main class="content">
+        {% if messages %}
+        <ul class="flash">
+          {% for message in messages %}
+          <li>{{ message }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

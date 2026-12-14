@@ -1,0 +1,12 @@
+{
+  "title": "MedScale HMS",
+  "timezone": "browser",
+  "panels": [
+    {"type": "timeseries", "title": "Request rate", "targets": [{"expr": "sum(rate(hms_http_requests_total[1m])) by (path)"}]},
+    {"type": "timeseries", "title": "Latency p95", "targets": [{"expr": "histogram_quantile(0.95, sum(rate(hms_http_request_duration_seconds_bucket[5m])) by (le, path))"}]},
+    {"type": "stat", "title": "Active appointments", "targets": [{"expr": "hms_active_appointments"}]},
+    {"type": "timeseries", "title": "Desired replicas", "targets": [{"expr": "hms_pod_replicas_desired"}]}
+  ],
+  "schemaVersion": 39,
+  "version": 1
+}

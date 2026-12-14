@@ -1,0 +1,31 @@
+global:
+  environment: staging
+  djangoSettingsModule: hms.settings.staging
+
+image:
+  tag: staging
+
+ingress:
+  host: hms.staging.example.com
+  tls: true
+
+hpa:
+  minReplicas: 2
+  maxReplicas: 6
+  cpuTarget: 65
+
+services:
+  api-gateway:
+    replicas: 2
+  patient-service:
+    replicas: 2
+  doctor-service:
+    replicas: 2
+  appointment-service:
+    replicas: 2
+  billing-service:
+    replicas: 2
+  notification-service:
+    replicas: 2
+  portal:
+    replicas: 2

@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  labels:
+    {{- include "hospital-hms.labels" . | nindent 4 }}
+data:
+  APP_ENV: {{ .Values.global.environment | quote }}
+  DJANGO_SETTINGS_MODULE: {{ .Values.global.djangoSettingsModule | quote }}
+  DJANGO_DEBUG: {{ .Values.config.djangoDebug | quote }}
+  DJANGO_ALLOWED_HOSTS: {{ .Values.config.allowedHosts | quote }}
+  LOCAL_DATA_MODE: {{ .Values.config.localDataMode | quote }}
+  REDIS_URL: {{ .Values.config.redisUrl | quote }}
+  CELERY_BROKER_URL: {{ .Values.config.celeryBrokerUrl | quote }}
+  PATIENT_SERVICE_URL: "http://{{ .Release.Name }}-patient-service:8000"
+  DOCTOR_SERVICE_URL: "http://{{ .Release.Name }}-doctor-service:8000"
+  APPOINTMENT_SERVICE_URL: "http://{{ .Release.Name }}-appointment-service:8000"
+  BILLING_SERVICE_URL: "http://{{ .Release.Name }}-billing-service:8000"
+  NOTIFICATION_SERVICE_URL: "http://{{ .Release.Name }}-notification-service:8000"

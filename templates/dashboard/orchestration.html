@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Orchestration · {{ APP_NAME }}{% endblock %}
+{% block eyebrow %}Autoscaling control plane{% endblock %}
+{% block heading %}{{ profile.label }} orchestration{% endblock %}
+{% block content %}
+<section class="callout">
+  <p>{{ profile.notes }}</p>
+  <dl class="kv">
+    <div><dt>Cluster</dt><dd>{{ profile.cluster }}</dd></div>
+    <div><dt>Namespace</dt><dd>{{ profile.namespace }}</dd></div>
+    <div><dt>Ingress</dt><dd>{{ profile.ingress_class }}</dd></div>
+    <div><dt>HPA CPU target</dt><dd>{{ profile.hpa.cpu_target }}%</dd></div>
+    <div><dt>HPA memory target</dt><dd>{{ profile.hpa.memory_target }}%</dd></div>
+    <div><dt>Replica band</dt><dd>{{ profile.hpa.min_replicas }}–{{ profile.hpa.max_replicas }}</dd></div>
+  </dl>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Workload inventory</h2>
+    <span class="muted">{{ profile.total_desired_pods }} desired pods</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Role</th>
+          <th>Desired</th>
+          <th>HPA</th>
+          <th>CPU / Mem requests</th>
+          <th>Port</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in profile.services %}
+        <tr>
+          <td>
+            <strong>{{ s.name }}</strong>
+            <div class="muted small">{{ s.description }}</div>
+          </td>
+          <td><code>{{ s.role }}</code></td>
+          <td>{{ s.desired_replicas }}</td>
+          <td>{% if s.hpa_enabled %}{{ s.hpa_min }}–{{ s.hpa_max }} @ {{ s.cpu_target }}% CPU{% else %}off{% endif %}</td>
+          <td>{{ s.resources.cpu_request }} / {{ s.resources.mem_request }}</td>
+          <td>{{ s.port }}</td>
+          <td><span class="badge ok">{{ s.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="env-compare">
+  {% for e in profile.all_environments %}
+  <a class="env-card {% if e.key == profile.key %}active{% endif %}" href="?env={{ e.key }}">
+    <span>{{ e.label }}</span>
+    <strong>{{ e.pods }}</strong>
+    <em>desired pods</em>
+  </a>
+  {% endfor %}
+</section>
+{% endblock %}

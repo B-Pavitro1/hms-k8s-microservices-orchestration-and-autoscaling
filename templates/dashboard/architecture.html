@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Architecture · {{ APP_NAME }}{% endblock %}
+{% block eyebrow %}End-to-end platform{% endblock %}
+{% block heading %}Hospital microservices topology{% endblock %}
+{% block content %}
+<section class="arch">
+  <article>
+    <h2>Application plane</h2>
+    <ul>
+      <li>Django portal (operations UI + orchestration dashboard)</li>
+      <li>API gateway aggregating REST microservices</li>
+      <li>patient / doctor / appointment / billing / notification services</li>
+      <li>Celery workers for async notification dispatch</li>
+      <li>PostgreSQL per environment · Redis broker · shared Prometheus metrics</li>
+    </ul>
+  </article>
+  <article>
+    <h2>Delivery plane</h2>
+    <ul>
+      <li>Docker multi-stage images + Compose for local parity</li>
+      <li>Kustomize overlays: <code>dev</code>, <code>staging</code>, <code>production</code></li>
+      <li>Helm chart <code>hospital-hms</code> with env values</li>
+      <li>HorizontalPodAutoscaler on CPU/memory (+ custom appointment queue metrics)</li>
+      <li>Ingress-NGINX, NetworkPolicies, PodDisruptionBudgets</li>
+    </ul>
+  </article>
+  <article>
+    <h2>Platform plane</h2>
+    <ul>
+      <li>Terraform modules for VPC, EKS/GKE, RDS, ElastiCache/Memorystore</li>
+      <li>GitHub Actions: lint → test → build → push → deploy</li>
+      <li>Prometheus · Grafana · Alertmanager</li>
+      <li>Structured logging with environment labels</li>
+      <li>Health, readiness, and <code>/metrics</code> on every service</li>
+    </ul>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Request path</h2></div>
+  <ol class="flow">
+    <li>Client → Ingress-NGINX (TLS)</li>
+    <li>api-gateway / portal</li>
+    <li>Domain microservices (ClusterIP)</li>
+    <li>PostgreSQL + Redis</li>
+    <li>Celery workers → notification providers</li>
+    <li>Metrics scrape → Prometheus → Grafana / HPA</li>
+  </ol>
+</section>
+{% endblock %}

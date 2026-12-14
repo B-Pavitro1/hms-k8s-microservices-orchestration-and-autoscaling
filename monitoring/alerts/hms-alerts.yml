@@ -1,0 +1,24 @@
+groups:
+  - name: hospital-hms
+    rules:
+      - alert: HMSHighErrorRate
+        expr: sum(rate(hms_http_requests_total{status=~"5.."}[5m])) / sum(rate(hms_http_requests_total[5m])) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: High 5xx rate on HMS services
+      - alert: HMSAppointmentBacklog
+        expr: hms_active_appointments > 200
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: Active appointment backlog is elevated
+      - alert: HMSPodRestarting
+        expr: increase(kube_pod_container_status_restarts_total{namespace=~"hms-.*"}[30m]) > 3
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: HMS pod restarting frequently

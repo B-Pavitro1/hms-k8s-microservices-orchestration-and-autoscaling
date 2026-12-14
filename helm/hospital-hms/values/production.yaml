@@ -1,0 +1,31 @@
+global:
+  environment: production
+  djangoSettingsModule: hms.settings.production
+
+image:
+  tag: production
+
+ingress:
+  host: hms.example.com
+  tls: true
+
+hpa:
+  minReplicas: 3
+  maxReplicas: 12
+  cpuTarget: 60
+
+services:
+  api-gateway:
+    replicas: 3
+  patient-service:
+    replicas: 3
+  doctor-service:
+    replicas: 2
+  appointment-service:
+    replicas: 4
+  billing-service:
+    replicas: 3
+  notification-service:
+    replicas: 3
+  portal:
+    replicas: 3

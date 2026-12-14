@@ -1,0 +1,40 @@
+terraform {
+  required_version = ">= 1.5.0"
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.aws_region
+}
+
+module "network" {
+  source = "../../modules/network"
+  name   = "hms-dev"
+  cidr   = "10.10.0.0/16"
+  azs    = var.azs
+}
+
+module "eks" {
+  source              = "../../modules/eks"
+  name                = "hms-dev"
+  vpc_id              = module.network.vpc_id
+  subnet_ids          = module.network.private_subnet_ids
+  node_instance_types = ["t3.medium"]
+  desired_capacity    = 2
+  min_size            = 1
+  max_size            = 3
+}
+
+module "database" {
+  source         = "../../modules/database"
+  name           = "hms-dev"
+  engine         = "postgres"
+  instance_class = "db.t3.micro"
+  username       = var.db_username
+  password       = var.db_password
+}

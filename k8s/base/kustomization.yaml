@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: hms
+resources:
+  - namespace.yaml
+  - secrets.yaml
+  - pdb.yaml
+  - configmaps
+  - deployments
+  - services
+  - hpa
+  - ingress
+  - networkpolicies
+commonLabels:
+  app.kubernetes.io/part-of: hospital-hms

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hms-config
+  namespace: hms
+data:
+  APP_ENV: "dev"
+  DJANGO_SETTINGS_MODULE: "hms.settings.dev"
+  DJANGO_DEBUG: "true"

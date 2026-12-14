@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Appointments · {{ APP_NAME }}{% endblock %}
+{% block eyebrow %}Scheduling{% endblock %}
+{% block heading %}Appointments{% endblock %}
+{% block content %}
+<form class="toolbar" method="get">
+  <select name="status" onchange="this.form.submit()">
+    <option value="">All statuses</option>
+    {% for value,label in statuses %}
+    <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <a class="btn primary" href="{% url 'appointment-create' %}">New appointment</a>
+</form>
+<section class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Code</th><th>Patient</th><th>Doctor</th><th>Department</th><th>When</th><th>Priority</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for a in appointments %}
+        <tr>
+          <td>{{ a.confirmation_code }}</td>
+          <td><a href="{% url 'patient-detail' a.patient_mrn %}">{{ a.patient_name }}</a></td>
+          <td>{{ a.doctor_name }}</td>
+          <td>{{ a.department }}</td>
+          <td>{{ a.scheduled_at|date:"M j, Y H:i" }}</td>
+          <td>{{ a.get_priority_display }}</td>
+          <td><span class="badge status-{{ a.status }}">{{ a.get_status_display }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">No appointments found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

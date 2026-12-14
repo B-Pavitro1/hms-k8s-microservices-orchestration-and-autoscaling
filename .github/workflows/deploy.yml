@@ -1,0 +1,23 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        type: choice
+        options: [dev, staging, production]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Helm deploy
+        run: |
+          helm upgrade --install hms ./helm/hospital-hms \
+            -f ./helm/hospital-hms/values/${{ inputs.environment }}.yaml \
+            -n hms-${{ inputs.environment }} --create-namespace \
+            --set image.tag=${{ github.sha }}
