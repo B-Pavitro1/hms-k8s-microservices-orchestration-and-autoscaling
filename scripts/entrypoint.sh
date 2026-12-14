@@ -8,7 +8,9 @@ if [ -z "${DJANGO_SECRET_KEY:-}" ]; then
   exit 1
 fi
 
-python manage.py migrate --noinput
+if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
+  python manage.py migrate --noinput
+fi
 
 if [ "${SEED_DEMO:-false}" = "true" ]; then
   python manage.py seed_demo

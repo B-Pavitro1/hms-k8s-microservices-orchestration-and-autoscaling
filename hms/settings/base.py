@@ -1,8 +1,9 @@
-"""Shared Django settings for Hospital HMS microservices."""
+"""Shared Django settings for MedScale HMS microservices."""
 from __future__ import annotations
 
 import os
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from dotenv import load_dotenv
 
@@ -84,31 +85,48 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "hms.wsgi.application"
 
-DATABASES = {
-    "default": {
+
+def _build_database_config() -> dict:
+    db_url = os.environ.get("DATABASE_URL", "").strip()
+    if db_url.startswith("mysql"):
+        parsed = urlparse(db_url)
+        return {
+            "ENGINE": "apps.common.db.mysql_compat",
+            "NAME": unquote(parsed.path.lstrip("/")),
+            "USER": unquote(parsed.username or "root"),
+            "PASSWORD": unquote(parsed.password or ""),
+            "HOST": parsed.hostname or "127.0.0.1",
+            "PORT": str(parsed.port or 3306),
+            "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
+            "OPTIONS": {
+                "charset": "utf8mb4",
+                "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
+            },
+        }
+
+    mysql_db = os.environ.get("MYSQL_DATABASE", "").strip()
+    if mysql_db:
+        return {
+            "ENGINE": "apps.common.db.mysql_compat",
+            "NAME": mysql_db,
+            "USER": os.environ.get("MYSQL_USER", "root"),
+            "PASSWORD": os.environ.get("MYSQL_PASSWORD", ""),
+            "HOST": os.environ.get("MYSQL_HOST", "127.0.0.1"),
+            "PORT": os.environ.get("MYSQL_PORT", "3306"),
+            "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
+            "OPTIONS": {
+                "charset": "utf8mb4",
+                "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
+            },
+        }
+
+    return {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
     }
-}
 
-_db_url = os.environ.get("DATABASE_URL", "")
-if _db_url.startswith("postgres"):
-    # postgres://user:pass@host:5432/dbname
-    import re
 
-    m = re.match(
-        r"postgres(?:ql)?://(?P<user>[^:]+):(?P<password>[^@]+)@(?P<host>[^:]+):(?P<port>\d+)/(?P<name>.+)",
-        _db_url,
-    )
-    if m:
-        DATABASES["default"] = {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": m.group("name"),
-            "USER": m.group("user"),
-            "PASSWORD": m.group("password"),
-            "HOST": m.group("host"),
-            "PORT": m.group("port"),
-        }
+DATABASES = {"default": _build_database_config()}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -116,6 +134,13 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
+LOGIN_URL = "/login/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/login/"
+
+JWT_ISSUER = os.environ.get("OIDC_ISSUER", "medscale-hms")
+JWT_AUDIENCE = os.environ.get("OIDC_AUDIENCE", "hms-services")
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
@@ -137,10 +162,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "apps.common.permissions.CursorIdentityAuthentication",
+        "apps.common.permissions.HMSJWTAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
-        "apps.common.permissions.IsCursorAuthenticated",
+        "apps.common.permissions.IsHMSAuthenticated",
     ],
     "DEFAULT_FILTER_BACKENDS": [
         "django_filters.rest_framework.DjangoFilterBackend",
@@ -165,7 +191,10 @@ CORS_ALLOWED_ORIGINS = [
 
 CSRF_TRUSTED_ORIGINS = [
     o.strip()
-    for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "http://127.0.0.1:8047,http://localhost:8047").split(",")
+    for o in os.environ.get(
+        "CSRF_TRUSTED_ORIGINS",
+        "http://127.0.0.1:8047,http://localhost:8047,http://127.0.0.1:8088,http://localhost:8088",
+    ).split(",")
     if o.strip()
 ]
 

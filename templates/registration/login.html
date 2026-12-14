@@ -1,0 +1,49 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · {{ APP_NAME }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="login-shell">
+  <main class="login-card">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <div class="brand-name">{{ APP_NAME }}</div>
+        <div class="brand-sub">Hospital Operations Portal · {{ APP_ENV|upper }}</div>
+      </div>
+    </div>
+
+    <h1>Operator sign in</h1>
+    <p class="muted">Sign in to access hospital operations, scheduling, billing, and cluster orchestration.</p>
+
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label>Username
+        <input type="text" name="username" autocomplete="username" required autofocus placeholder="admin">
+      </label>
+      <label>Password
+        <input type="password" name="password" autocomplete="current-password" required placeholder="••••••••">
+      </label>
+      <button class="btn primary" type="submit">Sign in</button>
+    </form>
+
+    {% if show_demo_hint %}
+    <div class="demo-hint">
+      <strong>Local seeded accounts</strong> (run <code>python manage.py seed_demo</code>):
+      <br>Admin: <code>admin</code> / <code>Admin@12345</code>
+      <br>Clinician: <code>clinician</code> / <code>Clinician@123</code>
+    </div>
+    {% endif %}
+  </main>
+</body>
+</html>

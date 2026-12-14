@@ -7,7 +7,7 @@ variable "password" {
   sensitive = true
 }
 
-output "endpoint" { value = "${var.name}.db.internal:5432" }
+output "endpoint" { value = "${var.name}.db.internal:3306" }
 output "notes" {
   value = "Provision ${var.engine} ${var.instance_class} for ${var.name}"
 }

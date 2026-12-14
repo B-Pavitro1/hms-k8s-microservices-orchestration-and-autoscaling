@@ -7,6 +7,10 @@ rule_files:
 
 scrape_configs:
   - job_name: hms-services
+    # Mount METRICS_SCRAPE_TOKEN at /etc/prometheus/secrets/metrics_token in production.
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/secrets/metrics_token
     kubernetes_sd_configs:
       - role: pod
     relabel_configs:

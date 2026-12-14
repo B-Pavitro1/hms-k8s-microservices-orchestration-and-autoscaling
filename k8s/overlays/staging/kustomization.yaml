@@ -12,5 +12,7 @@ images:
   - name: ghcr.io/example/hospital-hms
     newTag: staging
 namePrefix: ""
-commonLabels:
-  environment: staging
+labels:
+  - pairs:
+      environment: staging
+    includeSelectors: false

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "cursor/**"]
+    branches: [main, develop]
   pull_request:
 
 jobs:
@@ -25,7 +25,7 @@ jobs:
           python manage.py check
           python manage.py migrate --noinput
           python manage.py seed_demo
-          python manage.py test apps.patients apps.doctors apps.appointments apps.billing apps.notifications
+          python manage.py test apps.common apps.gateway apps.patients apps.doctors apps.appointments apps.billing apps.notifications apps.dashboard
 
   docker:
     runs-on: ubuntu-latest

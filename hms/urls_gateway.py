@@ -6,6 +6,7 @@ urlpatterns = [
     path("healthz", healthz),
     path("readyz", readyz),
     path("metrics", metrics),
+    path("api/auth/", include("apps.common.urls")),
     path("api/gateway/", include("apps.gateway.urls")),
     path("api/", include("apps.patients.urls")),
     path("api/", include("apps.doctors.urls")),

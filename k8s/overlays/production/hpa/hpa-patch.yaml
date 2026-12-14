@@ -36,7 +36,7 @@ metadata:
   name: doctor-service
   namespace: hms
 spec:
-  minReplicas: 3
+  minReplicas: 2
   maxReplicas: 12
   metrics:
     - type: Resource
@@ -52,7 +52,7 @@ metadata:
   name: appointment-service
   namespace: hms
 spec:
-  minReplicas: 3
+  minReplicas: 4
   maxReplicas: 12
   metrics:
     - type: Resource

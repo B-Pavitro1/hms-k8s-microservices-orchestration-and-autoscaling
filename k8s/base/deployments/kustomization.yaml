@@ -7,4 +7,5 @@ resources:
   - appointment-service.yaml
   - billing-service.yaml
   - notification-service.yaml
+  - celery-worker.yaml
   - portal.yaml

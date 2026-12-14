@@ -1,23 +1,64 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
-from django.db.models import Sum
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.appointments.models import Appointment
 from apps.billing.models import Invoice
-from apps.common.identity import require_viewer
+from apps.common.identity import require_operator
 from apps.dashboard.orchestration import get_environment_profile
 from apps.doctors.models import Doctor
 from apps.notifications.models import Notification
+from apps.notifications.tasks import dispatch_notification
 from apps.patients.models import Patient
 
 
-@require_viewer
+@require_http_methods(["GET", "POST"])
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect("home")
+
+    next_url = request.GET.get("next") or request.POST.get("next") or "/"
+    if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        next_url = "/"
+
+    error = ""
+    if request.method == "POST":
+        username = (request.POST.get("username") or "").strip()
+        password = request.POST.get("password") or ""
+        user = authenticate(request, username=username, password=password)
+        if user is not None and user.is_active:
+            login(request, user)
+            return redirect(next_url)
+        error = "Invalid username or password."
+
+    return render(
+        request,
+        "registration/login.html",
+        {
+            "error": error,
+            "next": next_url,
+            "show_demo_hint": settings.DEBUG and settings.APP_ENV in {"local", "dev"},
+        },
+    )
+
+
+@require_POST
+def logout_view(request):
+    logout(request)
+    return redirect("login")
+
+
+@require_operator
 def home(request):
     env = request.GET.get("env")
     profile = get_environment_profile(env)
@@ -48,7 +89,7 @@ def home(request):
     return render(request, "dashboard/home.html", context)
 
 
-@require_viewer
+@require_operator
 def orchestration(request):
     env = request.GET.get("env")
     profile = get_environment_profile(env)
@@ -59,13 +100,13 @@ def orchestration(request):
     )
 
 
-@require_viewer
+@require_operator
 def patients_list(request):
     q = request.GET.get("q", "").strip()
     qs = Patient.objects.all()
     if q:
-        qs = qs.filter(first_name__icontains=q) | qs.filter(last_name__icontains=q) | qs.filter(
-            mrn__icontains=q
+        qs = qs.filter(
+            Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(mrn__icontains=q)
         )
     return render(
         request,
@@ -74,7 +115,7 @@ def patients_list(request):
     )
 
 
-@require_viewer
+@require_operator
 def patient_detail(request, mrn: str):
     patient = get_object_or_404(Patient, mrn=mrn)
     appointments = Appointment.objects.filter(patient_mrn=mrn)[:20]
@@ -92,13 +133,13 @@ def patient_detail(request, mrn: str):
     )
 
 
-@require_viewer
+@require_operator
 def doctors_list(request):
     q = request.GET.get("q", "").strip()
     qs = Doctor.objects.all()
     if q:
-        qs = qs.filter(first_name__icontains=q) | qs.filter(last_name__icontains=q) | qs.filter(
-            specialty__icontains=q
+        qs = qs.filter(
+            Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(specialty__icontains=q)
         )
     return render(
         request,
@@ -107,7 +148,7 @@ def doctors_list(request):
     )
 
 
-@require_viewer
+@require_operator
 def appointments_list(request):
     status = request.GET.get("status", "")
     qs = Appointment.objects.all()
@@ -126,7 +167,7 @@ def appointments_list(request):
     )
 
 
-@require_viewer
+@require_operator
 @require_http_methods(["GET", "POST"])
 def appointment_create(request):
     doctors = Doctor.objects.filter(status="available")
@@ -136,7 +177,12 @@ def appointment_create(request):
         try:
             patient = Patient.objects.get(mrn=request.POST["patient_mrn"])
             doctor = Doctor.objects.get(employee_id=request.POST["doctor_employee_id"])
-            code = f"APT-{timezone.now().strftime('%y%m%d%H%M%S')}"
+            raw_dt = request.POST["scheduled_at"]
+            scheduled_dt = datetime.fromisoformat(raw_dt)
+            if timezone.is_naive(scheduled_dt):
+                scheduled_dt = timezone.make_aware(scheduled_dt, timezone.get_current_timezone())
+
+            code = f"APT-{timezone.now().strftime('%y%m%d%H%M%S%f')[:16]}"
             Appointment.objects.create(
                 confirmation_code=code,
                 patient_mrn=patient.mrn,
@@ -144,22 +190,23 @@ def appointment_create(request):
                 doctor_employee_id=doctor.employee_id,
                 doctor_name=doctor.full_name,
                 department=doctor.department,
-                scheduled_at=request.POST["scheduled_at"],
+                scheduled_at=scheduled_dt,
                 duration_minutes=int(request.POST.get("duration_minutes") or 30),
                 priority=request.POST.get("priority") or "routine",
                 reason=request.POST.get("reason", ""),
                 location=request.POST.get("location", "Clinic A"),
                 notes=request.POST.get("notes", ""),
             )
-            Notification.objects.create(
+            notification = Notification.objects.create(
                 recipient=patient.email or patient.phone or patient.full_name,
                 channel="email" if patient.email else "in_app",
                 subject=f"Appointment confirmed ({code})",
                 body=f"Your appointment with {doctor.full_name} is scheduled.",
-                status="sent",
+                status=Notification.Status.PENDING,
                 related_entity=code,
-                sent_at=timezone.now(),
             )
+            dispatch_notification.delay(notification.id)
+            messages.success(request, f"Appointment {code} scheduled and confirmation queued.")
             return redirect("appointments")
         except Exception as exc:  # noqa: BLE001
             error = str(exc)
@@ -178,7 +225,7 @@ def appointment_create(request):
     )
 
 
-@require_viewer
+@require_operator
 def billing_list(request):
     invoices = Invoice.objects.all()[:100]
     return render(
@@ -188,7 +235,7 @@ def billing_list(request):
     )
 
 
-@require_viewer
+@require_operator
 def notifications_list(request):
     items = Notification.objects.all()[:100]
     return render(
@@ -198,7 +245,7 @@ def notifications_list(request):
     )
 
 
-@require_viewer
+@require_operator
 def architecture(request):
     return render(
         request,

@@ -12,5 +12,7 @@ images:
   - name: ghcr.io/example/hospital-hms
     newTag: dev
 namePrefix: ""
-commonLabels:
-  environment: dev
+labels:
+  - pairs:
+      environment: dev
+    includeSelectors: false

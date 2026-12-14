@@ -11,7 +11,7 @@
       <li>API gateway aggregating REST microservices</li>
       <li>patient / doctor / appointment / billing / notification services</li>
       <li>Celery workers for async notification dispatch</li>
-      <li>PostgreSQL per environment · Redis broker · shared Prometheus metrics</li>
+      <li>MySQL 8 per environment · Redis broker · shared Prometheus metrics</li>
     </ul>
   </article>
   <article>
@@ -42,7 +42,7 @@
     <li>Client → Ingress-NGINX (TLS)</li>
     <li>api-gateway / portal</li>
     <li>Domain microservices (ClusterIP)</li>
-    <li>PostgreSQL + Redis</li>
+    <li>MySQL 8 + Redis</li>
     <li>Celery workers → notification providers</li>
     <li>Metrics scrape → Prometheus → Grafana / HPA</li>
   </ol>

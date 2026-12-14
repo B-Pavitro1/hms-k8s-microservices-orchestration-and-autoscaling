@@ -1,38 +1,59 @@
-"""API gateway aggregation endpoints."""
+"""API gateway aggregation and downstream service health endpoints."""
 from __future__ import annotations
+
+import os
 
 import requests
 from django.conf import settings
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from apps.appointments.models import Appointment
 from apps.billing.models import Invoice
-from apps.common.identity import require_viewer
-from apps.common.permissions import CursorIdentityAuthentication, IsCursorAuthenticated
+from apps.common.identity import require_operator
 from apps.doctors.models import Doctor
 from apps.notifications.models import Notification
 from apps.patients.models import Patient
 
 
-def _proxy_get(service: str, path: str):
+def _downstream_headers(request=None) -> dict[str, str]:
+    headers: dict[str, str] = {"X-Service-Name": settings.DJANGO_SERVICE}
+    internal_token = os.environ.get("INTERNAL_SERVICE_TOKEN", "").strip()
+    if internal_token:
+        headers["X-Internal-Service-Token"] = internal_token
+    if request is not None:
+        auth = request.headers.get("Authorization")
+        if auth:
+            headers["Authorization"] = auth
+    return headers
+
+
+def _proxy_get(service: str, path: str, request=None):
     base = settings.SERVICE_URLS.get(service)
     if not base:
         return None, {"detail": f"Unknown service {service}"}, 502
     try:
-        resp = requests.get(f"{base.rstrip('/')}{path}", timeout=3)
-        return resp.json(), None, resp.status_code
+        resp = requests.get(
+            f"{base.rstrip('/')}{path}",
+            headers=_downstream_headers(request),
+            timeout=3,
+        )
+        try:
+            payload = resp.json()
+        except ValueError:
+            payload = {"detail": resp.text[:200]}
+        if resp.status_code >= 400:
+            return None, payload, resp.status_code
+        return payload, None, resp.status_code
     except requests.RequestException as exc:
         return None, {"detail": str(exc), "service": service}, 503
 
 
 @api_view(["GET"])
-@authentication_classes([CursorIdentityAuthentication])
-@permission_classes([IsCursorAuthenticated])
 def aggregate_overview(request):
-    """Aggregate counts across microservices (local DB or remote)."""
+    """Aggregate counts across microservices (local DB or downstream HTTP)."""
     if settings.LOCAL_DATA_MODE:
         data = {
             "mode": "local",
@@ -56,7 +77,7 @@ def aggregate_overview(request):
         ("billing", "/api/invoices/", "invoices"),
         ("notification", "/api/notifications/", "notifications"),
     ]:
-        payload, err, code = _proxy_get(service, path)
+        payload, err, code = _proxy_get(service, path, request=request)
         if err:
             summary["services"][service] = {"ok": False, "error": err, "status": code}
         else:
@@ -66,14 +87,30 @@ def aggregate_overview(request):
     return Response(summary)
 
 
-@require_viewer
+@api_view(["GET"])
+def downstream_health(request):
+    """Aggregate /readyz across all domain microservices."""
+    results = {}
+    all_healthy = True
+    for service in ("patient", "doctor", "appointment", "billing", "notification"):
+        payload, err, code = _proxy_get(service, "/readyz", request=request)
+        ok = err is None and code == 200
+        if not ok:
+            all_healthy = False
+        results[service] = {"ok": ok, "status": code, "detail": payload or err}
+    return Response({"ok": all_healthy, "services": results}, status=200 if all_healthy else 503)
+
+
+@require_operator
 @require_GET
 def gateway_routes(request):
     return JsonResponse(
         {
             "gateway": "hms-api-gateway",
             "routes": [
+                "/api/auth/token/",
                 "/api/gateway/overview/",
+                "/api/gateway/health/",
                 "/api/patients/",
                 "/api/doctors/",
                 "/api/appointments/",
@@ -84,6 +121,6 @@ def gateway_routes(request):
                 "/metrics",
             ],
             "environment": settings.APP_ENV,
-            "viewer": request.viewer.get("name") if getattr(request, "viewer", None) else None,
+            "operator": request.user.get_username(),
         }
     )

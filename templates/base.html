@@ -32,7 +32,16 @@
       </nav>
       <div class="sidebar-foot">
         <div class="env-pill">{{ APP_ENV|upper }} · {{ DJANGO_SERVICE }}</div>
-        <p>Python · Django · Kubernetes · Helm · HPA</p>
+        {% if request.user.is_authenticated %}
+        <div class="user-box">
+          <span>Signed in as <strong>{{ request.user.username }}</strong></span>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="logout-btn">Sign out</button>
+          </form>
+        </div>
+        {% endif %}
+        <p>Python · Django · MySQL · Kubernetes</p>
       </div>
     </aside>
     <div class="main">

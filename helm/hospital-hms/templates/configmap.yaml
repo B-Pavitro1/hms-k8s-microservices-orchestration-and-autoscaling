@@ -8,8 +8,10 @@ data:
   APP_ENV: {{ .Values.global.environment | quote }}
   DJANGO_SETTINGS_MODULE: {{ .Values.global.djangoSettingsModule | quote }}
   DJANGO_DEBUG: {{ .Values.config.djangoDebug | quote }}
-  DJANGO_ALLOWED_HOSTS: {{ .Values.config.allowedHosts | quote }}
+  DJANGO_ALLOWED_HOSTS: "{{ .Values.config.allowedHosts }},{{- range $name, $svc := .Values.services }}{{ $.Release.Name }}-{{ $name }},{{- end }}{{ .Values.ingress.host }}"
+  CSRF_TRUSTED_ORIGINS: "{{ if .Values.ingress.tls }}https://{{ else }}http://{{ end }}{{ .Values.ingress.host }}"
   LOCAL_DATA_MODE: {{ .Values.config.localDataMode | quote }}
+  RUN_MIGRATIONS: {{ .Values.config.runMigrations | quote }}
   REDIS_URL: {{ .Values.config.redisUrl | quote }}
   CELERY_BROKER_URL: {{ .Values.config.celeryBrokerUrl | quote }}
   PATIENT_SERVICE_URL: "http://{{ .Release.Name }}-patient-service:8000"

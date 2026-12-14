@@ -12,8 +12,8 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: {{ $.Release.Name }}-{{ $name }}
-  minReplicas: {{ $.Values.hpa.minReplicas }}
-  maxReplicas: {{ $.Values.hpa.maxReplicas }}
+  minReplicas: {{ $svc.minReplicas | default $.Values.hpa.minReplicas }}
+  maxReplicas: {{ $svc.maxReplicas | default $.Values.hpa.maxReplicas }}
   metrics:
     - type: Resource
       resource:

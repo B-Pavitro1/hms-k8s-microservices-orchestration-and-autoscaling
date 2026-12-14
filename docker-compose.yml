@@ -1,18 +1,20 @@
-# Secrets come from the environment / a local .env file (gitignored).
-# Copy .env.example → .env and set values before `docker compose up`.
+# Local/dev full-stack Compose with MySQL 8, phpMyAdmin, Redis, Celery, and Nginx.
+# Copy .env.example -> .env to customize credentials before `docker compose up --build`.
 
 x-hms-env: &hms-env
   DJANGO_SETTINGS_MODULE: hms.settings.dev
   APP_ENV: dev
-  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
-  DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
-  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
-  DATABASE_URL: postgres://${POSTGRES_USER:-hms}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-hms}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-compose-secret-change-me}
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,api-gateway,patient-service,doctor-service,appointment-service,billing-service,notification-service,portal,nginx}
+  DATABASE_URL: mysql://${MYSQL_USER:-hms}:${MYSQL_PASSWORD:-hms_dev_password}@mysql:3306/${MYSQL_DATABASE:-hms}
   REDIS_URL: redis://redis:6379/0
   CELERY_BROKER_URL: redis://redis:6379/1
   CELERY_TASK_ALWAYS_EAGER: "false"
-  LOCAL_DATA_MODE: "true"
-  METRICS_SCRAPE_TOKEN: ${METRICS_SCRAPE_TOKEN:-}
+  LOCAL_DATA_MODE: "false"
+  RUN_MIGRATIONS: "false"
+  INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-service-token}
+  METRICS_SCRAPE_TOKEN: ${METRICS_SCRAPE_TOKEN:-dev-metrics-scrape-token}
   PATIENT_SERVICE_URL: http://patient-service:8000
   DOCTOR_SERVICE_URL: http://doctor-service:8000
   APPOINTMENT_SERVICE_URL: http://appointment-service:8000
@@ -20,21 +22,38 @@ x-hms-env: &hms-env
   NOTIFICATION_SERVICE_URL: http://notification-service:8000
 
 services:
-  postgres:
-    image: postgres:16-alpine
+  mysql:
+    image: mysql:8.4
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-hms}
-      POSTGRES_USER: ${POSTGRES_USER:-hms}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-hms}
+      MYSQL_USER: ${MYSQL_USER:-hms}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-hms_dev_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-hms_root_password}
     ports:
-      - "5433:5432"
+      - "${MYSQL_EXTERNAL_PORT:-3307}:3306"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - mysqldata:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD || exit 1"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 15
+
+  phpmyadmin:
+    image: phpmyadmin:5.2-apache
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: "3306"
+      PMA_USER: ${MYSQL_USER:-hms}
+      PMA_PASSWORD: ${MYSQL_PASSWORD:-hms_dev_password}
+    ports:
+      - "8081:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
 
   redis:
     image: redis:7-alpine
@@ -46,17 +65,28 @@ services:
       timeout: 3s
       retries: 10
 
+  db-migrate:
+    build: .
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_demo"]
+    environment:
+      <<: *hms-env
+      DJANGO_SERVICE: gateway
+      RUN_MIGRATIONS: "false"
+      SEED_DEMO: "false"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
   api-gateway:
     build: .
     environment:
       <<: *hms-env
       DJANGO_SERVICE: gateway
-      SEED_DEMO: "true"
     ports:
       - "8000:8000"
     depends_on:
-      postgres:
-        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
 
@@ -65,50 +95,45 @@ services:
     environment:
       <<: *hms-env
       DJANGO_SERVICE: patient
-      SEED_DEMO: "false"
     depends_on:
-      postgres:
-        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
 
   doctor-service:
     build: .
     environment:
       <<: *hms-env
       DJANGO_SERVICE: doctor
-      SEED_DEMO: "false"
     depends_on:
-      postgres:
-        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
 
   appointment-service:
     build: .
     environment:
       <<: *hms-env
       DJANGO_SERVICE: appointment
-      SEED_DEMO: "false"
     depends_on:
-      postgres:
-        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
 
   billing-service:
     build: .
     environment:
       <<: *hms-env
       DJANGO_SERVICE: billing
-      SEED_DEMO: "false"
     depends_on:
-      postgres:
-        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
 
   notification-service:
     build: .
     environment:
       <<: *hms-env
       DJANGO_SERVICE: notification
-      SEED_DEMO: "false"
     depends_on:
-      postgres:
-        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
 
@@ -118,11 +143,10 @@ services:
     environment:
       <<: *hms-env
       DJANGO_SERVICE: notification
-      SEED_DEMO: "false"
     depends_on:
+      db-migrate:
+        condition: service_completed_successfully
       redis:
-        condition: service_healthy
-      postgres:
         condition: service_healthy
 
   portal:
@@ -130,14 +154,14 @@ services:
     environment:
       <<: *hms-env
       DJANGO_SERVICE: portal
-      APP_ENV: local
-      DJANGO_SETTINGS_MODULE: hms.settings.local
       LOCAL_DATA_MODE: "true"
-      SEED_DEMO: "true"
-      DATABASE_URL: ""
-      CELERY_TASK_ALWAYS_EAGER: "true"
     ports:
       - "8047:8000"
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
   nginx:
     image: nginx:1.27-alpine
@@ -150,4 +174,4 @@ services:
       - portal
 
 volumes:
-  pgdata:
+  mysqldata:

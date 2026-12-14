@@ -1,4 +1,4 @@
-"""Portal URLConf — management UI + full API surface for local mode."""
+"""Portal URLConf — management UI + full API surface for local/monolith mode."""
 from django.contrib import admin
 from django.urls import include, path
 
@@ -9,6 +9,7 @@ urlpatterns = [
     path("healthz", healthz, name="healthz"),
     path("readyz", readyz, name="readyz"),
     path("metrics", metrics, name="metrics"),
+    path("api/auth/", include("apps.common.urls")),
     path("api/gateway/", include("apps.gateway.urls")),
     path("api/", include("apps.patients.urls")),
     path("api/", include("apps.doctors.urls")),

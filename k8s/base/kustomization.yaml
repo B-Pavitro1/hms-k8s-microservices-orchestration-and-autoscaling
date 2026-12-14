@@ -7,9 +7,12 @@ resources:
   - pdb.yaml
   - configmaps
   - deployments
+  - jobs
   - services
   - hpa
   - ingress
   - networkpolicies
-commonLabels:
-  app.kubernetes.io/part-of: hospital-hms
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: hospital-hms
+    includeSelectors: false

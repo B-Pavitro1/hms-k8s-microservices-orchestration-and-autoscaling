@@ -44,6 +44,16 @@ spec:
                 secretKeyRef:
                   name: {{ $.Release.Name }}-secrets
                   key: DATABASE_URL
+            - name: INTERNAL_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-secrets
+                  key: INTERNAL_SERVICE_TOKEN
+            - name: METRICS_SCRAPE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-secrets
+                  key: METRICS_SCRAPE_TOKEN
           envFrom:
             - configMapRef:
                 name: {{ $.Release.Name }}-config

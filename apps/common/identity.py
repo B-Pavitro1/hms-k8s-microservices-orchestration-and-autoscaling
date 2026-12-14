@@ -1,132 +1,160 @@
-"""Resolve the signed-in Cursor viewer for portal and API requests.
+"""Authentication and identity helpers for MedScale HMS portal and microservices.
 
-On the published host, private/team apps receive a short-lived identity JWT.
-Locally (no CURSOR_APP_ID / VERCEL), a simulated viewer is used so the portal
-works in development without a real sign-in header. That simulated viewer
-mirrors cursor/identity.dev.js and is never trusted in production.
+Supports:
+1. Django session authentication for portal operators.
+2. Bearer JWTs (HS256 via HMS_JWT_SECRET / SECRET_KEY, or RS256 via OIDC JWKS).
+3. Internal service-to-service authentication via X-Internal-Service-Token.
 """
 from __future__ import annotations
 
+import hmac
 import os
 import time
 from functools import wraps
 from typing import Any
+from urllib.parse import quote
 
+from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
-from django.http import HttpRequest, HttpResponse, JsonResponse
-
-# Mirrors cursor/identity.dev.js — invented local viewer only.
-_DEV_VIEWER = {
-    "sub": "user:dev",
-    "email": "dev@example.com",
-    "name": "Dev Viewer",
-    "kind": "person",
-    "app_visibility": "private",
-}
+from django.http import HttpRequest, JsonResponse
+from django.shortcuts import redirect
 
 
-def _verify_jwt(token: str) -> dict[str, Any] | None:
-    """Verify RS256 Cursor identity JWT when running on the published host."""
+class ServicePrincipal(AnonymousUser):
+    """Authenticated principal representing an internal microservice or JWT subject."""
+
+    def __init__(self, subject: str, email: str = "", role: str = "operator", is_service: bool = False):
+        super().__init__()
+        self.username = subject
+        self.email = email
+        self.role = role
+        self.is_service = is_service
+
+    @property
+    def is_authenticated(self) -> bool:
+        return True
+
+    @property
+    def is_anonymous(self) -> bool:
+        return False
+
+    def get_username(self) -> str:
+        return self.username
+
+
+def _jwt_secret() -> str:
+    return (os.environ.get("HMS_JWT_SECRET") or settings.SECRET_KEY or "").strip()
+
+
+def issue_access_token(user, ttl_seconds: int = 3600) -> str:
+    """Issue a signed HS256 JWT for an authenticated Django user."""
+    import jwt
+
+    now = int(time.time())
+    payload = {
+        "sub": user.get_username(),
+        "email": getattr(user, "email", "") or "",
+        "role": "admin" if getattr(user, "is_superuser", False) else "clinician",
+        "iss": getattr(settings, "JWT_ISSUER", "medscale-hms"),
+        "aud": getattr(settings, "JWT_AUDIENCE", "hms-services"),
+        "iat": now,
+        "exp": now + ttl_seconds,
+    }
+    return jwt.encode(payload, _jwt_secret(), algorithm="HS256")
+
+
+def verify_bearer_jwt(token: str) -> dict[str, Any] | None:
+    """Verify an incoming Bearer JWT (OIDC RS256 JWKS when configured, else local HS256)."""
     try:
         import jwt
         from jwt import PyJWKClient
     except ImportError:
         return None
 
-    app_id = os.environ.get("CURSOR_APP_ID", "").strip()
-    issuer = os.environ.get("CURSOR_APP_IDENTITY_ISSUER", "").strip()
-    if not app_id or not issuer:
-        return None
+    jwks_url = os.environ.get("OIDC_JWKS_URL", "").strip()
+    audience = os.environ.get("OIDC_AUDIENCE", getattr(settings, "JWT_AUDIENCE", "hms-services")).strip()
+    issuer = os.environ.get("OIDC_ISSUER", getattr(settings, "JWT_ISSUER", "medscale-hms")).strip()
+
     try:
-        jwks = PyJWKClient(f"{issuer.rstrip('/')}/keys", cache_keys=True)
-        key = jwks.get_signing_key_from_jwt(token)
+        if jwks_url:
+            jwks = PyJWKClient(jwks_url, cache_keys=True)
+            signing_key = jwks.get_signing_key_from_jwt(token)
+            return jwt.decode(
+                token,
+                signing_key.key,
+                algorithms=["RS256"],
+                audience=audience,
+                issuer=issuer,
+                options={"require": ["exp", "sub", "iss", "aud"]},
+            )
+        secret = _jwt_secret()
+        if not secret:
+            return None
         return jwt.decode(
             token,
-            key.key,
-            algorithms=["RS256"],
-            audience=app_id,
+            secret,
+            algorithms=["HS256"],
+            audience=audience,
             issuer=issuer,
-            options={"require": ["exp", "sub", "iss", "aud"]},
+            options={"require": ["exp", "sub"]},
         )
     except Exception:  # noqa: BLE001
         return None
 
 
-def resolve_identity(request: HttpRequest) -> dict[str, Any]:
-    """Return a verified viewer dict or {verified: False, reason: ...}."""
-    header = request.headers.get("x-cursor-identity-v2") or request.headers.get("x-cursor-identity")
-    on_platform = bool(os.environ.get("CURSOR_APP_ID", "").strip() or os.environ.get("VERCEL"))
-
-    if header:
-        claims = _verify_jwt(header)
-        if not claims:
-            return {"verified": False, "reason": "invalid_token"}
-        return {
-            "verified": True,
-            "sub": claims.get("sub", ""),
-            "email": claims.get("email", ""),
-            "name": claims.get("name", ""),
-            "kind": claims.get("kind", "person"),
-            "app_visibility": claims.get("app_visibility", ""),
-            "simulated": False,
-            "expires_at": claims.get("exp"),
-        }
-
-    if not on_platform:
-        return {
-            "verified": True,
-            "sub": _DEV_VIEWER["sub"],
-            "email": _DEV_VIEWER["email"],
-            "name": _DEV_VIEWER["name"],
-            "kind": _DEV_VIEWER["kind"],
-            "app_visibility": _DEV_VIEWER["app_visibility"],
-            "simulated": True,
-            "expires_at": int(time.time()) + 3600,
-        }
-
-    return {"verified": False, "reason": "missing_header"}
+def verify_internal_service_token(request: HttpRequest) -> str | None:
+    """Validate X-Internal-Service-Token for service-to-service calls."""
+    expected = os.environ.get("INTERNAL_SERVICE_TOKEN", "").strip()
+    provided = (request.headers.get("X-Internal-Service-Token") or "").strip()
+    if expected and provided and hmac.compare_digest(provided, expected):
+        caller = (request.headers.get("X-Service-Name") or "internal-service").strip()
+        return caller
+    return None
 
 
-class CursorViewer(AnonymousUser):
-    """Authenticated stand-in bound to a Cursor identity subject."""
+def resolve_request_user(request: HttpRequest):
+    """Resolve authenticated Django user, Bearer JWT principal, or internal service principal."""
+    user = getattr(request, "user", None)
+    if user is not None and getattr(user, "is_authenticated", False):
+        return user
 
-    def __init__(self, identity: dict[str, Any]):
-        super().__init__()
-        self.identity = identity
-        self.username = identity.get("sub") or "cursor-viewer"
-        self.email = identity.get("email") or ""
+    auth_header = (request.headers.get("Authorization") or "").strip()
+    if auth_header.lower().startswith("bearer "):
+        token = auth_header[7:].strip()
+        claims = verify_bearer_jwt(token)
+        if claims:
+            UserModel = get_user_model()
+            existing = UserModel.objects.filter(username=claims["sub"]).first()
+            if existing and existing.is_active:
+                return existing
+            return ServicePrincipal(
+                subject=claims["sub"],
+                email=claims.get("email", ""),
+                role=claims.get("role", "operator"),
+            )
 
-    @property
-    def is_authenticated(self):
-        return True
+    service_name = verify_internal_service_token(request)
+    if service_name:
+        return ServicePrincipal(subject=f"svc:{service_name}", role="service", is_service=True)
 
-    @property
-    def is_anonymous(self):
-        return False
-
-    def get_username(self):
-        return self.username
+    return None
 
 
-def require_viewer(view):
-    """Decorator for HTML dashboard views — requires a verified Cursor viewer."""
+def require_operator(view):
+    """Decorator for portal views — enforces authenticated session, JWT, or service token."""
 
     @wraps(view)
-    def wrapper(request, *args, **kwargs):
-        identity = resolve_identity(request)
-        if not identity.get("verified"):
+    def wrapper(request: HttpRequest, *args, **kwargs):
+        principal = resolve_request_user(request)
+        if principal is None:
             wants_json = "application/json" in (request.headers.get("Accept") or "")
-            body = {"detail": "Authentication required.", "reason": identity.get("reason")}
             if wants_json or request.path.startswith("/api/"):
-                return JsonResponse(body, status=401)
-            return HttpResponse(
-                "<!doctype html><html><body><h1>Sign-in required</h1>"
-                "<p>Open this app while signed in to Cursor.</p></body></html>",
-                status=401,
-                content_type="text/html",
-            )
-        request.viewer = identity
-        request.user = CursorViewer(identity)
+                return JsonResponse({"detail": "Authentication credentials were not provided."}, status=401)
+            login_url = getattr(settings, "LOGIN_URL", "/login/")
+            return redirect(f"{login_url}?next={quote(request.get_full_path())}")
+
+        request.user = principal
         response = view(request, *args, **kwargs)
         if hasattr(response, "__setitem__"):
             response["Cache-Control"] = "private, no-store"

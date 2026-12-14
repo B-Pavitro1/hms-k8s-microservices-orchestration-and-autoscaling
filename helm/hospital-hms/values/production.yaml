@@ -5,6 +5,9 @@ global:
 image:
   tag: production
 
+config:
+  allowedHosts: "hms.example.com,localhost,127.0.0.1"
+
 ingress:
   host: hms.example.com
   tls: true
@@ -21,11 +24,16 @@ services:
     replicas: 3
   doctor-service:
     replicas: 2
+    minReplicas: 2
   appointment-service:
     replicas: 4
+    minReplicas: 4
   billing-service:
     replicas: 3
   notification-service:
     replicas: 3
   portal:
     replicas: 3
+
+worker:
+  replicas: 2

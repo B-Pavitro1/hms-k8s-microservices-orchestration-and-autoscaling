@@ -262,6 +262,61 @@ th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; colo
 .plain-list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.45rem; }
 .plain-list li { padding: 0.65rem 0.75rem; border-radius: 10px; background: rgba(255,255,255,0.55); }
 .mt { margin-top: 1.2rem; }
+.flash { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.5rem; }
+.flash li { padding: 0.75rem 1rem; border-radius: 12px; background: rgba(4, 120, 87, 0.16); color: #d8f8ee; border: 1px solid rgba(26, 166, 160, 0.4); }
+
+.user-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(232, 244, 241, 0.85);
+}
+.logout-btn {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: #fff;
+  border-radius: 8px;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.logout-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
+.login-shell {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+}
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 2rem;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.login-card h1 {
+  margin: 1.25rem 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+}
+.demo-hint {
+  margin-top: 1.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: rgba(15, 118, 110, 0.08);
+  border: 1px dashed rgba(15, 118, 110, 0.35);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--ink);
+}
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(8px); }

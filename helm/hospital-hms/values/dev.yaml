@@ -5,6 +5,9 @@ global:
 image:
   tag: dev
 
+config:
+  allowedHosts: "hms.dev.example.com,localhost,127.0.0.1"
+
 ingress:
   host: hms.dev.example.com
   tls: false

@@ -8,7 +8,8 @@ from django.conf import settings
 from django.db import connection
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.http import require_GET
-from apps.common.identity import resolve_identity
+
+from apps.common.identity import resolve_request_user
 from apps.common.metrics import CONTENT_TYPE_LATEST, generate_latest
 
 
@@ -26,11 +27,11 @@ def healthz(_request):
 
 @require_GET
 def readyz(_request):
-    """Readiness probe — no auth; reports process readiness only."""
+    """Readiness probe — verifies database connectivity."""
     try:
         connection.ensure_connection()
         db_ok = True
-    except Exception as exc:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         return JsonResponse({"status": "not_ready", "database": "unavailable"}, status=503)
     return JsonResponse(
         {
@@ -44,21 +45,26 @@ def readyz(_request):
 
 @require_GET
 def metrics(request):
-    """Prometheus metrics — requires viewer identity or scrape token.
+    """Prometheus metrics — requires scrape token or authenticated operator/service.
 
     Exposes only aggregate request/infra gauges (no patient identifiers).
     """
     scrape_token = os.environ.get("METRICS_SCRAPE_TOKEN", "").strip()
-    provided = request.headers.get("X-Metrics-Token", "").strip()
+    provided_header = (request.headers.get("X-Metrics-Token") or "").strip()
+    auth_header = (request.headers.get("Authorization") or "").strip()
+    bearer_token = auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else ""
+
     allowed = False
-    if scrape_token and provided and hmac.compare_digest(provided, scrape_token):
+    if scrape_token and (
+        (provided_header and hmac.compare_digest(provided_header, scrape_token))
+        or (bearer_token and hmac.compare_digest(bearer_token, scrape_token))
+    ):
         allowed = True
-    else:
-        identity = resolve_identity(request)
-        allowed = bool(identity.get("verified"))
+    elif resolve_request_user(request) is not None:
+        allowed = True
 
     if not allowed:
-        return JsonResponse({"detail": "Authentication required."}, status=401)
+        return JsonResponse({"detail": "Authentication credentials were not provided."}, status=401)
 
     response = HttpResponse(generate_latest(), content_type=CONTENT_TYPE_LATEST)
     response["Cache-Control"] = "private, no-store"

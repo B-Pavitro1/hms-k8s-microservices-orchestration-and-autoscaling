@@ -33,7 +33,7 @@ module "eks" {
 module "database" {
   source         = "../../modules/database"
   name           = "hms-production"
-  engine         = "postgres"
+  engine         = "mysql"
   instance_class = "db.r5.large"
   username       = var.db_username
   password       = var.db_password

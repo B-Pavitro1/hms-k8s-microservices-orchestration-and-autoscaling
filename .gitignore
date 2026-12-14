@@ -66,6 +66,5 @@ coverage.xml
 *.pid
 docker-compose.override.yml
 
-# Cursor / agent
-.cursor/
+# Local IDE / tooling
 .agent/

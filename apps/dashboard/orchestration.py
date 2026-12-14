@@ -80,7 +80,7 @@ ENV_PROFILES = {
             "max_replicas": 2,
         },
         "resources": {"cpu_request": "50m", "cpu_limit": "250m", "mem_request": "128Mi", "mem_limit": "256Mi"},
-        "notes": "SQLite + eager Celery for fast local iteration.",
+        "notes": "MySQL (phpMyAdmin) or SQLite fallback + eager Celery for fast local iteration.",
     },
     "dev": {
         "label": "Development",

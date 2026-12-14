@@ -1,10 +1,10 @@
 variable "aws_region" {
   type    = string
-  default = "us-west-2"
+  default = "ap-southeast-2"
 }
 variable "azs" {
   type    = list(string)
-  default = ["us-west-2a", "us-west-2b", "us-west-2c"]
+  default = ["ap-southeast-2a", "ap-southeast-2b", "ap-southeast-2c"]
 }
 variable "db_username" {
   type    = string

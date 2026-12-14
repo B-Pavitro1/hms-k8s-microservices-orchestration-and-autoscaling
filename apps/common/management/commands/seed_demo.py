@@ -1,6 +1,8 @@
+import os
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
@@ -12,9 +14,40 @@ from apps.patients.models import Patient
 
 
 class Command(BaseCommand):
-    help = "Seed demo hospital data for local/dev environments"
+    help = "Seed demo hospital data and operator accounts for local/dev environments"
 
     def handle(self, *args, **options):
+        User = get_user_model()
+        admin_pw = os.environ.get("DEMO_ADMIN_PASSWORD", "Admin@12345")
+        staff_pw = os.environ.get("DEMO_STAFF_PASSWORD", "Clinician@123")
+
+        admin_user, created = User.objects.get_or_create(
+            username="admin",
+            defaults={
+                "email": "admin@medscale.example",
+                "first_name": "Platform",
+                "last_name": "Admin",
+                "is_staff": True,
+                "is_superuser": True,
+            },
+        )
+        if created or not admin_user.has_usable_password():
+            admin_user.set_password(admin_pw)
+            admin_user.save()
+
+        staff_user, created = User.objects.get_or_create(
+            username="clinician",
+            defaults={
+                "email": "clinician@medscale.example",
+                "first_name": "Priya",
+                "last_name": "Nair",
+                "is_staff": True,
+            },
+        )
+        if created or not staff_user.has_usable_password():
+            staff_user.set_password(staff_pw)
+            staff_user.save()
+
         Patient.objects.all().delete()
         Doctor.objects.all().delete()
         Appointment.objects.all().delete()

@@ -17,7 +17,7 @@ run:
 	python3 manage.py runserver 127.0.0.1:8047
 
 test:
-	python3 manage.py test apps.patients apps.doctors apps.appointments apps.billing apps.notifications apps.dashboard
+	python3 manage.py test apps.common apps.gateway apps.patients apps.doctors apps.appointments apps.billing apps.notifications apps.dashboard
 
 compose-up:
 	docker compose up --build -d

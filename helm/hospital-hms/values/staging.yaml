@@ -5,6 +5,9 @@ global:
 image:
   tag: staging
 
+config:
+  allowedHosts: "hms.staging.example.com,localhost,127.0.0.1"
+
 ingress:
   host: hms.staging.example.com
   tls: true
