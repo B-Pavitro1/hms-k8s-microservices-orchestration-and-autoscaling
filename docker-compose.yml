@@ -7,7 +7,7 @@ x-hms-env: &hms-env
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-compose-secret-change-me}
   DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
   DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,api-gateway,patient-service,doctor-service,appointment-service,billing-service,notification-service,portal,nginx}
-  DATABASE_URL: mysql://${MYSQL_USER:-hms}:${MYSQL_PASSWORD:-hms_dev_password}@mysql:3306/${MYSQL_DATABASE:-hms}
+  DATABASE_URL: mysql://${MYSQL_USER:-hms}:${MYSQL_PASSWORD:-hms_dev_password}@mysql:3306/${MYSQL_DATABASE:-medeepovi}
   REDIS_URL: redis://redis:6379/0
   CELERY_BROKER_URL: redis://redis:6379/1
   CELERY_TASK_ALWAYS_EAGER: "false"
@@ -28,7 +28,7 @@ services:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
     environment:
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-hms}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-medeepovi}
       MYSQL_USER: ${MYSQL_USER:-hms}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-hms_dev_password}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-hms_root_password}

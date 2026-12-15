@@ -25,7 +25,7 @@ jobs:
           python manage.py check
           python manage.py migrate --noinput
           python manage.py seed_demo
-          python manage.py test apps.common apps.gateway apps.patients apps.doctors apps.appointments apps.billing apps.notifications apps.dashboard
+          python manage.py test apps.common apps.gateway apps.patients apps.doctors apps.appointments apps.billing apps.notifications apps.pharmacy apps.lab apps.hr apps.dashboard
 
   docker:
     runs-on: ubuntu-latest

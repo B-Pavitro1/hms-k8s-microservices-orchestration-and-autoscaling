@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Access Denied · {{ APP_NAME }}{% endblock %}
+{% block eyebrow %}RBAC Enforcement{% endblock %}
+{% block heading %}Access restricted{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>403 · Permission required</h2>
+  <p class="muted">Your current role (<code>{{ current_role }}</code>) does not have permission to open this module.</p>
+  <div class="cta-row">
+    <a class="btn primary" href="{% url ROLE_HOME_URL %}">Go to my module</a>
+  </div>
+</section>
+{% endblock %}

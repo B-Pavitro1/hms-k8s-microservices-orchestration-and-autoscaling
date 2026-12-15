@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ invoice.invoice_number }} · {{ APP_NAME }}{% endblock %}
+{% block eyebrow %}Official Receipt{% endblock %}
+{% block heading %}Invoice {{ invoice.invoice_number }}{% endblock %}
+{% block content %}
+<section class="panel invoice-sheet">
+  <div class="panel-head">
+    <div>
+      <h2>{{ APP_NAME }} · {{ invoice.get_invoice_type_display }} Invoice</h2>
+      <p class="muted">Patient: <strong>{{ invoice.patient_name }}</strong> ({{ invoice.patient_mrn }})</p>
+    </div>
+    <div class="cta-row no-print">
+      <button class="btn primary" onclick="window.print()">Print Invoice</button>
+    </div>
+  </div>
+  <dl class="kv">
+    <div><dt>Invoice #</dt><dd>{{ invoice.invoice_number }}</dd></div>
+    <div><dt>Reference ID(s)</dt><dd><code>{{ invoice.references_display }}</code></dd></div>
+    <div><dt>Payment Method</dt><dd>{{ invoice.get_payment_method_display }}</dd></div>
+    <div><dt>Status</dt><dd>{{ invoice.get_status_display }}</dd></div>
+    <div><dt>Issued At</dt><dd>{{ invoice.issued_at|date:"M j, Y H:i" }}</dd></div>
+    <div><dt>Paid At</dt><dd>{{ invoice.paid_at|date:"M j, Y H:i"|default:"—" }}</dd></div>
+  </dl>
+  <div class="table-wrap mt">
+    <table>
+      <thead><tr><th>Reference ID</th><th>Medicine / Lab Test / Service Name</th><th>Amount</th></tr></thead>
+      <tbody>
+        {% for item in invoice.line_items %}
+        <tr>
+          <td><code>{{ item.ref|default:invoice.references_display }}</code></td>
+          <td>{{ item.item }}</td>
+          <td>₹{{ item.amount }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td><code>{{ invoice.references_display }}</code></td>
+          <td>{{ invoice.get_invoice_type_display }} charge</td>
+          <td>₹{{ invoice.amount }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><th colspan="2">Subtotal</th><th>₹{{ invoice.amount }}</th></tr>
+        <tr><th colspan="2">Tax</th><th>₹{{ invoice.tax }}</th></tr>
+        <tr><th colspan="2">Discount</th><th>-₹{{ invoice.discount }}</th></tr>
+        <tr><th colspan="2">Amount Paid</th><th>₹{{ invoice.amount_paid }}</th></tr>
+        <tr><th colspan="2">Balance Due</th><th>₹{{ invoice.balance_due }}</th></tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+{% endblock %}

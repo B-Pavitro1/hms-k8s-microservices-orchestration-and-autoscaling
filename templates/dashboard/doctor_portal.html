@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Doctor Desk · {{ APP_NAME }}{% endblock %}
+{% block eyebrow %}Clinical Workspace{% endblock %}
+{% block heading %}{% if doctor %}{{ doctor.full_name }} · {{ doctor.specialty }}{% else %}All Doctors Desk{% endif %}{% endblock %}
+{% block content %}
+
+{% if IS_HMS_ADMIN and selectable_doctors %}
+<form method="get" class="toolbar">
+  <select name="doctor_id" onchange="this.form.submit()">
+    <option value="">All Doctors (Admin View)</option>
+    {% for d in selectable_doctors %}
+    <option value="{{ d.employee_id }}" {% if doctor and doctor.employee_id == d.employee_id %}selected{% endif %}>{{ d.full_name }} ({{ d.specialty }})</option>
+    {% endfor %}
+  </select>
+</form>
+{% endif %}
+
+<section class="stat-grid">
+  <article><span>My Patients</span><strong>{{ belonging_patients|length }}</strong></article>
+  <article><span>My Appointments</span><strong>{{ appointments|length }}</strong></article>
+  <article><span>Prescriptions</span><strong>{{ prescriptions|length }}</strong></article>
+  <article><span>Lab Orders</span><strong>{{ lab_orders|length }}</strong></article>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Belonging Patients (Booked by Receptionist or Patient)</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>IP/OP ID</th><th>MRN</th><th>Patient</th><th>Gender</th><th>Blood</th><th>DOB</th><th>Phone</th><th>Allergies</th></tr></thead>
+      <tbody>
+        {% for p in belonging_patients %}
+        <tr>
+          <td>{{ p.ip_op_id|default:p.mrn }}</td>
+          <td><a href="{% url 'patient-detail' p.mrn %}">{{ p.mrn }}</a></td>
+          <td>{{ p.full_name }}</td>
+          <td>{{ p.gender|default:"—" }}</td>
+          <td>{{ p.blood_type|default:"—" }}</td>
+          <td>{{ p.date_of_birth }}</td>
+          <td>{{ p.phone }}</td>
+          <td>{{ p.allergies|default:"None recorded" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8">No patients assigned yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel mt">
+  <div class="panel-head"><h2>Assigned Appointments &amp; Clinical Consultations</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Code</th><th>Patient</th><th>Booked By</th><th>Mode &amp; When</th><th>Status</th><th>Update Diagnosis / Rx / Lab Order</th></tr>
+      </thead>
+      <tbody>
+        {% for a in appointments %}
+        <tr>
+          <td><strong>{{ a.confirmation_code }}</strong><br><span class="muted small">{{ a.reason }}</span></td>
+          <td><a href="{% url 'patient-detail' a.patient_mrn %}">{{ a.patient_name }}</a><br><span class="muted small">{{ a.patient_mrn }}</span></td>
+          <td><span class="badge">{{ a.booked_by_role|title }}</span></td>
+          <td>{{ a.get_consultation_mode_display }}<br><span class="muted small">{{ a.scheduled_at|date:"M j, Y H:i" }}</span></td>
+          <td><span class="badge status-{{ a.status }}">{{ a.get_status_display }}</span></td>
+          <td>
+            <form method="post" class="inline-stack">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="update_consultation">
+              <input type="hidden" name="confirmation_code" value="{{ a.confirmation_code }}">
+              <select name="status">
+                {% for val, lbl in statuses %}
+                <option value="{{ val }}" {% if a.status == val %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+              <input type="text" name="diagnosis" value="{{ a.diagnosis }}" placeholder="Diagnosis">
+              <input type="text" name="prescription_summary" value="{{ a.prescription_summary }}" placeholder="Prescribe medicines (e.g. Paracetamol 500mg)">
+              <input type="text" name="dosage_instructions" placeholder="Dosage (e.g. 1 tab twice daily x 5d)">
+              <input type="text" name="order_lab_test" placeholder="Order Lab Test (optional, e.g. CBC)">
+              <button class="btn primary" type="submit">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No appointments assigned.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

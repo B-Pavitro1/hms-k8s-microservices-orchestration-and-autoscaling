@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Doctors · {{ APP_NAME }}{% endblock %}
 {% block eyebrow %}Clinical staff{% endblock %}
-{% block heading %}Doctors{% endblock %}
+{% block heading %}Doctors &amp; Timings{% endblock %}
 {% block content %}
 <form class="toolbar" method="get">
-  <input type="search" name="q" value="{{ q }}" placeholder="Search specialty, name…">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search specialty, department, name…">
   <button class="btn primary" type="submit">Search</button>
 </form>
 <section class="card-grid">
@@ -12,11 +12,12 @@
   <article class="doc-card">
     <div class="doc-avatar">{{ d.first_name|make_list|first }}{{ d.last_name|make_list|first }}</div>
     <h2>{{ d.full_name }}</h2>
-    <p>{{ d.specialty }} · {{ d.department }}</p>
+    <p>{{ d.specialty }} · {{ d.department }}{% if d.gender %} · {{ d.gender }}{% endif %}</p>
+    <p class="small">{{ d.available_days }}<br>{{ d.shift_start|time:"H:i" }} – {{ d.shift_end|time:"H:i" }} ({{ d.get_consultation_mode_display }})</p>
     <div class="doc-meta">
       <span class="badge status-{{ d.status }}">{{ d.get_status_display }}</span>
       <span>{{ d.years_experience }} yrs</span>
-      <span>${{ d.consultation_fee }}</span>
+      <span>₹{{ d.consultation_fee }}</span>
     </div>
   </article>
   {% empty %}

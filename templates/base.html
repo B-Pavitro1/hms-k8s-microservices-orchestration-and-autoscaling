@@ -21,46 +21,65 @@
         </div>
       </div>
       <nav class="nav">
-        <a class="{% if page == 'home' %}active{% endif %}" href="{% url 'home' %}">Operations</a>
-        <a class="{% if page == 'orchestration' %}active{% endif %}" href="{% url 'orchestration' %}">Orchestration</a>
-        <a class="{% if page == 'architecture' %}active{% endif %}" href="{% url 'architecture' %}">Architecture</a>
-        <a class="{% if page == 'patients' %}active{% endif %}" href="{% url 'patients' %}">Patients</a>
-        <a class="{% if page == 'doctors' %}active{% endif %}" href="{% url 'doctors' %}">Doctors</a>
-        <a class="{% if page == 'appointments' %}active{% endif %}" href="{% url 'appointments' %}">Appointments</a>
-        <a class="{% if page == 'billing' %}active{% endif %}" href="{% url 'billing' %}">Billing</a>
-        <a class="{% if page == 'notifications' %}active{% endif %}" href="{% url 'notifications' %}">Notifications</a>
+        {% if IS_HMS_ADMIN %}
+          <a class="{% if page == 'home' %}active{% endif %}" href="{% url 'home' %}">Admin Overview</a>
+          <a class="{% if page == 'receptionist-portal' %}active{% endif %}" href="{% url 'receptionist-portal' %}">Receptionist Desk</a>
+          <a class="{% if page == 'doctor-portal' %}active{% endif %}" href="{% url 'doctor-portal' %}">Doctor Desk</a>
+          <a class="{% if page == 'pharmacist-portal' %}active{% endif %}" href="{% url 'pharmacist-portal' %}">Pharmacy Desk</a>
+          <a class="{% if page == 'lab-portal' %}active{% endif %}" href="{% url 'lab-portal' %}">Lab Reports</a>
+          <a class="{% if page == 'hr-portal' %}active{% endif %}" href="{% url 'hr-portal' %}">HR &amp; Payroll</a>
+          <a class="{% if page == 'patient-portal' %}active{% endif %}" href="{% url 'patient-portal' %}">Patient Portal</a>
+          <a class="{% if page == 'patients' %}active{% endif %}" href="{% url 'patients' %}">All Patients</a>
+          <a class="{% if page == 'doctors' %}active{% endif %}" href="{% url 'doctors' %}">Doctors Roster</a>
+          <a class="{% if page == 'appointments' %}active{% endif %}" href="{% url 'appointments' %}">Appointments</a>
+          <a class="{% if page == 'billing' %}active{% endif %}" href="{% url 'billing' %}">Billing &amp; Invoices</a>
+          <a class="{% if page == 'notifications' %}active{% endif %}" href="{% url 'notifications' %}">Notifications</a>
+        {% elif USER_ROLE == 'patient' %}
+          <a class="{% if page == 'patient-portal' %}active{% endif %}" href="{% url 'patient-portal' %}">My Patient Portal</a>
+          <a class="{% if page == 'doctors' %}active{% endif %}" href="{% url 'doctors' %}">Doctor Timings</a>
+        {% elif USER_ROLE == 'doctor' %}
+          <a class="{% if page == 'doctor-portal' %}active{% endif %}" href="{% url 'doctor-portal' %}">Doctor Desk</a>
+          <a class="{% if page == 'appointments' %}active{% endif %}" href="{% url 'appointments' %}">My Appointments</a>
+          <a class="{% if page == 'lab-portal' %}active{% endif %}" href="{% url 'lab-portal' %}">Lab Orders</a>
+          <a class="{% if page == 'patients' %}active{% endif %}" href="{% url 'patients' %}">Patients</a>
+        {% elif USER_ROLE == 'receptionist' %}
+          <a class="{% if page == 'receptionist-portal' %}active{% endif %}" href="{% url 'receptionist-portal' %}">Receptionist Desk</a>
+          <a class="{% if page == 'patients' %}active{% endif %}" href="{% url 'patients' %}">Patients</a>
+          <a class="{% if page == 'doctors' %}active{% endif %}" href="{% url 'doctors' %}">Doctors &amp; Timings</a>
+          <a class="{% if page == 'appointments' %}active{% endif %}" href="{% url 'appointments' %}">Appointments</a>
+          <a class="{% if page == 'billing' %}active{% endif %}" href="{% url 'billing' %}">Invoices</a>
+        {% elif USER_ROLE == 'pharmacist' %}
+          <a class="{% if page == 'pharmacist-portal' %}active{% endif %}" href="{% url 'pharmacist-portal' %}">Pharmacy Desk</a>
+          <a class="{% if page == 'notifications' %}active{% endif %}" href="{% url 'notifications' %}">Notifications</a>
+        {% elif USER_ROLE == 'hr' %}
+          <a class="{% if page == 'hr-portal' %}active{% endif %}" href="{% url 'hr-portal' %}">HR &amp; Payroll</a>
+          <a class="{% if page == 'doctors' %}active{% endif %}" href="{% url 'doctors' %}">Doctors Roster</a>
+        {% elif USER_ROLE == 'lab_assistant' %}
+          <a class="{% if page == 'lab-portal' %}active{% endif %}" href="{% url 'lab-portal' %}">Lab Reports</a>
+          <a class="{% if page == 'staff-portal' %}active{% endif %}" href="{% url 'staff-portal' %}">My HR &amp; Leave</a>
+        {% else %}
+          <a class="{% if page == 'staff-portal' %}active{% endif %}" href="{% url 'staff-portal' %}">Staff Portal</a>
+          <a class="{% if page == 'doctors' %}active{% endif %}" href="{% url 'doctors' %}">Doctors Roster</a>
+        {% endif %}
       </nav>
       <div class="sidebar-foot">
-        <div class="env-pill">{{ APP_ENV|upper }} · {{ DJANGO_SERVICE }}</div>
+        <div class="env-pill">{{ USER_ROLE|default:"guest"|upper }}</div>
         {% if request.user.is_authenticated %}
         <div class="user-box">
-          <span>Signed in as <strong>{{ request.user.username }}</strong></span>
+          <span><strong>{{ request.user.username }}</strong></span>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
             <button type="submit" class="logout-btn">Sign out</button>
           </form>
         </div>
         {% endif %}
-        <p>Python · Django · MySQL · Kubernetes</p>
       </div>
     </aside>
     <div class="main">
       <header class="topbar">
         <div>
-          <p class="eyebrow">{% block eyebrow %}Kubernetes Microservices{% endblock %}</p>
+          <p class="eyebrow">{% block eyebrow %}Hospital Management System{% endblock %}</p>
           <h1>{% block heading %}{{ APP_NAME }}{% endblock %}</h1>
-        </div>
-        <div class="topbar-actions">
-          {% if profile %}
-          <form method="get" class="env-switch">
-            <label for="env">Environment</label>
-            <select id="env" name="env" onchange="this.form.submit()">
-              {% for e in profile.all_environments %}
-              <option value="{{ e.key }}" {% if e.key == profile.key %}selected{% endif %}>{{ e.label }} ({{ e.pods }} pods)</option>
-              {% endfor %}
-            </select>
-          </form>
-          {% endif %}
         </div>
       </header>
       <main class="content">

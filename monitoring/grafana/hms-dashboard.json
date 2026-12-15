@@ -1,5 +1,5 @@
 {
-  "title": "MedScale HMS",
+  "title": "Medeepovi HMS",
   "timezone": "browser",
   "panels": [
     {"type": "timeseries", "title": "Request rate", "targets": [{"expr": "sum(rate(hms_http_requests_total[1m])) by (path)"}]},

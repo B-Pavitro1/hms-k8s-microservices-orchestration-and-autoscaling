@@ -3,25 +3,35 @@
 {% block eyebrow %}Revenue cycle{% endblock %}
 {% block heading %}Invoices{% endblock %}
 {% block content %}
+<form class="toolbar" method="get">
+  <select name="type" onchange="this.form.submit()">
+    <option value="">All types</option>
+    {% for val, lbl in invoice_types %}
+    <option value="{{ val }}" {% if inv_type == val %}selected{% endif %}>{{ lbl }}</option>
+    {% endfor %}
+  </select>
+</form>
 <section class="panel">
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Invoice</th><th>Patient</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Status</th><th>Due</th></tr>
+        <tr><th>Invoice #</th><th>Type</th><th>Ref ID(s)</th><th>Medicines / Lab Tests / Details</th><th>Patient</th><th>Paid / Total</th><th>Method</th><th>Status</th><th>Receipt</th></tr>
       </thead>
       <tbody>
         {% for i in invoices %}
         <tr>
           <td>{{ i.invoice_number }}</td>
+          <td>{{ i.get_invoice_type_display }}</td>
+          <td><code>{{ i.references_display }}</code></td>
+          <td>{{ i.item_names_display }}</td>
           <td><a href="{% url 'patient-detail' i.patient_mrn %}">{{ i.patient_name }}</a></td>
-          <td>${{ i.amount }}</td>
-          <td>${{ i.amount_paid }}</td>
-          <td>${{ i.balance_due }}</td>
+          <td>₹{{ i.amount_paid }} / ₹{{ i.amount }}</td>
+          <td>{{ i.get_payment_method_display }}</td>
           <td><span class="badge status-{{ i.status }}">{{ i.get_status_display }}</span></td>
-          <td>{{ i.due_at|default:"—" }}</td>
+          <td><a href="{% url 'invoice-detail' i.invoice_number %}">Print</a></td>
         </tr>
         {% empty %}
-        <tr><td colspan="7">No invoices.</td></tr>
+        <tr><td colspan="9">No invoices.</td></tr>
         {% endfor %}
       </tbody>
     </table>

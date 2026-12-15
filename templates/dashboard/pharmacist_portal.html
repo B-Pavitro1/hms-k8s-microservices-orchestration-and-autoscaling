@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Pharmacy Desk · {{ APP_NAME }}{% endblock %}
+{% block eyebrow %}Pharmacy &amp; Inventory{% endblock %}
+{% block heading %}Pharmacist Operations{% endblock %}
+{% block content %}
+
+{% if error %}<section class="panel"><p class="error">{{ error }}</p></section>{% endif %}
+
+<section class="split">
+  <div class="panel">
+    <div class="panel-head"><h2>Add Medicine to Stock</h2></div>
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_medicine">
+      <div class="grid-2">
+        <label>Medicine Name
+          <input type="text" name="name" required placeholder="Amoxicillin 500mg">
+        </label>
+        <label>SKU / Code
+          <input type="text" value="Auto-generated (MED-xxx)" disabled>
+        </label>
+        <label>Unit Cost (₹)
+          <input type="number" step="0.01" name="unit_price" required>
+        </label>
+        <label>Discount (%)
+          <input type="number" step="0.01" name="discount_percent" value="0">
+        </label>
+        <label>Stock Quantity
+          <input type="number" name="stock_quantity" min="0" required>
+        </label>
+        <label>Expiry Date
+          <input type="date" name="expiry_date" required>
+        </label>
+        <label>Category
+          <input type="text" name="category" placeholder="Antibiotic / Analgesic">
+        </label>
+        <label>Manufacturer
+          <input type="text" name="manufacturer" placeholder="PharmaCorp">
+        </label>
+      </div>
+      <button class="btn primary" type="submit">Add Medicine</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Dispense Multiple Medicines (After Payment)</h2></div>
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="dispense_medicine">
+      <label>Patient
+        <select name="patient_mrn" required>
+          {% for p in patients %}
+          <option value="{{ p.mrn }}">{{ p.full_name }} ({{ p.ip_op_id|default:p.mrn }})</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <div class="multi-box">
+        <span class="multi-label">Select Medicines &amp; Quantities</span>
+        <div class="multi-list">
+          {% for m in medicines %}
+          <div class="multi-item">
+            <label class="check-row">
+              <input type="checkbox" name="medicine_ids" value="{{ m.id }}" data-price="{{ m.discounted_price }}" class="med-check" {% if m.is_expired or m.stock_quantity == 0 %}disabled{% endif %}>
+              <span>
+                <strong>{{ m.name }}</strong> ({{ m.sku }}) — ₹{{ m.discounted_price }}
+                <span class="muted small">Stock: {{ m.stock_quantity }} · Exp: {{ m.expiry_date }}</span>
+              </span>
+            </label>
+            <input type="number" name="qty_{{ m.id }}" value="1" min="1" max="{{ m.stock_quantity|default:1 }}" class="qty-input med-qty" data-id="{{ m.id }}">
+          </div>
+          {% empty %}
+          <p class="muted small">No medicines available.</p>
+          {% endfor %}
+        </div>
+        <div class="total-bar">Selected Total: <strong id="med-total">₹0.00</strong></div>
+      </div>
+
+      <div class="grid-2">
+        <label>Payment Method (Required)
+          <select name="payment_method" required>
+            <option value="cash">Cash</option>
+            <option value="upi">UPI</option>
+            <option value="card">Card</option>
+          </select>
+        </label>
+        <label>Linked Prescription (optional)
+          <select name="prescription_code">
+            <option value="">Direct / Counter Sale</option>
+            {% for rx in pending_prescriptions %}
+            <option value="{{ rx.prescription_code }}">{{ rx.prescription_code }} — {{ rx.patient_name }} ({{ rx.medicines_text|truncatechars:35 }})</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <label>Notes
+        <input type="text" name="notes" placeholder="Dosage / instructions">
+      </label>
+      <button class="btn primary" type="submit">Collect Payment &amp; Dispense Selected</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel mt">
+  <div class="panel-head">
+    <h2>Medicine Stock Inventory</h2>
+    <form method="get" class="toolbar">
+      <input type="search" name="q" value="{{ q }}" placeholder="Search medicine name or SKU…">
+      <button class="btn ghost" type="submit">Search</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>SKU</th><th>Name</th><th>Cost</th><th>Discount</th><th>Net Price</th><th>Expiry</th><th>Stock</th><th>Quick Update</th></tr>
+      </thead>
+      <tbody>
+        {% for m in medicines %}
+        <tr>
+          <td>{{ m.sku }}</td>
+          <td><strong>{{ m.name }}</strong><br><span class="muted small">{{ m.category }} · {{ m.manufacturer }}</span></td>
+          <td>₹{{ m.unit_price }}</td>
+          <td>{{ m.discount_percent }}%</td>
+          <td><strong>₹{{ m.discounted_price }}</strong></td>
+          <td>{{ m.expiry_date }}{% if m.is_expired %} <span class="badge status-cancelled">Expired</span>{% endif %}</td>
+          <td>{{ m.stock_quantity }}{% if m.is_low_stock %} <span class="badge status-partial">Low</span>{% endif %}</td>
+          <td>
+            <form method="post" class="inline-row">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="update_stock">
+              <input type="hidden" name="medicine_id" value="{{ m.id }}">
+              <input type="number" name="stock_quantity" value="{{ m.stock_quantity }}" min="0" style="width:76px">
+              <input type="number" step="0.01" name="discount_percent" value="{{ m.discount_percent }}" style="width:70px">
+              <button class="btn ghost" type="submit">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8">No medicines in stock.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="split mt">
+  <div class="panel">
+    <div class="panel-head"><h2>Recent Medicine Dispenses</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ref ID</th><th>Patient</th><th>Medicine</th><th>Qty</th><th>Total</th><th>Invoice</th></tr></thead>
+        <tbody>
+          {% for d in recent_dispenses %}
+          <tr>
+            <td><code>{{ d.dispense_code }}</code></td>
+            <td>{{ d.patient_name }} ({{ d.patient_mrn }})</td>
+            <td>{{ d.medicine.name }}</td>
+            <td>{{ d.quantity }}</td>
+            <td>₹{{ d.total_amount }}</td>
+            <td>{% if d.invoice_number %}<a href="{% url 'invoice-detail' d.invoice_number %}">{{ d.invoice_number }}</a>{% else %}—{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6">No dispenses recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Medicine Invoices</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Invoice</th><th>Ref ID(s)</th><th>Medicines</th><th>Paid</th><th>Method</th><th>Receipt</th></tr></thead>
+        <tbody>
+          {% for i in medicine_invoices %}
+          <tr>
+            <td>{{ i.invoice_number }}</td>
+            <td><code>{{ i.references_display }}</code></td>
+            <td>{{ i.item_names_display }}</td>
+            <td>₹{{ i.amount_paid }}</td>
+            <td>{{ i.get_payment_method_display }}</td>
+            <td><a href="{% url 'invoice-detail' i.invoice_number %}">Print</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6">No medicine invoices yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+  const checks = document.querySelectorAll(".med-check");
+  const totalEl = document.getElementById("med-total");
+  const update = () => {
+    let sum = 0;
+    checks.forEach((cb) => {
+      if (cb.checked) {
+        const qtyInput = document.querySelector(`.med-qty[data-id="${cb.value}"]`);
+        const qty = Number(qtyInput ? qtyInput.value : 1) || 1;
+        sum += (Number(cb.dataset.price || 0) * qty);
+      }
+    });
+    if (totalEl) totalEl.textContent = "₹" + sum.toFixed(2);
+  };
+  checks.forEach((cb) => cb.addEventListener("change", update));
+  document.querySelectorAll(".med-qty").forEach((inp) => inp.addEventListener("input", update));
+})();
+</script>
+{% endblock %}

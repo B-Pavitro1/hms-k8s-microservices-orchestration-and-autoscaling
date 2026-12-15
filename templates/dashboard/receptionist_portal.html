@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Receptionist Desk · {{ APP_NAME }}{% endblock %}
+{% block eyebrow %}Front Desk &amp; Billing{% endblock %}
+{% block heading %}Receptionist Operations{% endblock %}
+{% block content %}
+
+{% if error %}<section class="panel"><p class="error">{{ error }}</p></section>{% endif %}
+
+<section class="split">
+  <div class="panel">
+    <div class="panel-head"><h2>Register New Patient (IP / OP)</h2></div>
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_patient">
+      <div class="grid-2">
+        <label>Patient Type
+          <select name="patient_type">
+            <option value="OP">Outpatient (OP)</option>
+            <option value="IP">Inpatient (IP)</option>
+          </select>
+        </label>
+        <label>IP / OP &amp; MRN ID
+          <input type="text" value="Auto-generated ascending (IP/OP-xxxx)" disabled>
+        </label>
+        <label>First Name
+          <input type="text" name="first_name" required>
+        </label>
+        <label>Last Name
+          <input type="text" name="last_name" required>
+        </label>
+        <label>Phone Number (+91)
+          <div class="phone-group">
+            <span>+91</span>
+            <input type="tel" name="phone" required pattern="[0-9]{10}" maxlength="10" minlength="10" placeholder="9876543210">
+          </div>
+        </label>
+        <label>Email (optional)
+          <input type="email" name="email" placeholder="patient@example.com">
+        </label>
+        <label>Date of Birth
+          <input type="date" name="date_of_birth" required>
+        </label>
+        <label>Gender
+          <select name="gender" required>
+            <option value="">Select</option>
+            {% for val, lbl in genders %}
+            <option value="{{ val }}">{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Blood Group
+          <select name="blood_type">
+            <option value="">Select</option>
+            {% for val, lbl in blood_types %}
+            <option value="{{ val }}">{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <label>Address
+        <input type="text" name="address" required placeholder="House / Street / City">
+      </label>
+      <div class="grid-2">
+        <label>Portal Username (optional login)
+          <input type="text" name="login_username" placeholder="Optional patient login">
+        </label>
+        <label>Portal Password (optional)
+          <input type="password" name="login_password" placeholder="Optional password">
+        </label>
+      </div>
+      <button class="btn primary" type="submit">Create Patient</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Book Doctor Consulting (After Payment)</h2></div>
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="book_consulting">
+      <label>Patient
+        <select name="patient_mrn" required>
+          {% for p in patients %}
+          <option value="{{ p.mrn }}">{{ p.full_name }} ({{ p.ip_op_id|default:p.mrn }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Doctor
+        <select name="doctor_employee_id" required>
+          {% for d in doctors %}
+          <option value="{{ d.employee_id }}">{{ d.full_name }} — {{ d.specialty }} (₹{{ d.consultation_fee }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="grid-2">
+        <label>Scheduled At
+          <input type="datetime-local" name="scheduled_at" value="{{ default_time }}" required>
+        </label>
+        <label>Mode
+          <select name="consultation_mode">
+            <option value="offline">Offline</option>
+            <option value="online">Online</option>
+          </select>
+        </label>
+        <label>Payment Method (Required)
+          <select name="payment_method" required>
+            <option value="cash">Cash</option>
+            <option value="upi">UPI</option>
+            <option value="card">Card</option>
+          </select>
+        </label>
+        <label>Fee Override (optional)
+          <input type="number" step="0.01" name="fee" placeholder="Doctor default fee">
+        </label>
+      </div>
+      <label>Reason
+        <input type="text" name="reason" placeholder="Consulting reason">
+      </label>
+      <button class="btn primary" type="submit">Collect Payment &amp; Book Consulting</button>
+    </form>
+
+    <hr class="sep">
+    <div class="panel-head"><h2>Order Multiple Lab Tests (After Payment)</h2></div>
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="book_lab_test">
+      <div class="grid-2">
+        <label>Patient
+          <select name="patient_mrn" required>
+            {% for p in patients %}
+            <option value="{{ p.mrn }}">{{ p.full_name }} ({{ p.ip_op_id|default:p.mrn }})</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Referring Doctor (optional)
+          <select name="doctor_employee_id">
+            <option value="">Walk-in / Self</option>
+            {% for d in doctors %}
+            <option value="{{ d.employee_id }}">{{ d.full_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+
+      <div class="multi-box">
+        <span class="multi-label">Select Lab Tests</span>
+        <div class="multi-list">
+          {% for t in lab_catalog %}
+          <label class="check-row">
+            <input type="checkbox" name="lab_tests" value="{{ t.code }}" data-fee="{{ t.fee }}" class="lab-check">
+            <span><strong>{{ t.name }}</strong> <span class="muted small">({{ t.category }}) — ₹{{ t.fee }}</span></span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="total-bar">Selected Lab Total: <strong id="lab-total">₹0.00</strong></div>
+      </div>
+
+      <div class="grid-2">
+        <label>Custom Lab Test (optional)
+          <input type="text" name="test_name" placeholder="Any other test name">
+        </label>
+        <label>Custom Fee (₹)
+          <input type="number" step="0.01" name="fee" value="500.00" id="custom-lab-fee">
+        </label>
+        <label>Custom Category
+          <input type="text" name="test_category" value="Pathology">
+        </label>
+        <label>Payment Method (Required)
+          <select name="payment_method" required>
+            <option value="cash">Cash</option>
+            <option value="upi">UPI</option>
+            <option value="card">Card</option>
+          </select>
+        </label>
+      </div>
+      <button class="btn primary" type="submit">Collect Payment &amp; Order Selected Lab Tests</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel mt">
+  <div class="panel-head">
+    <h2>Invoices (Appointments, Lab Reports &amp; Medicines)</h2>
+    <form method="get" class="toolbar">
+      <select name="invoice_type" onchange="this.form.submit()">
+        <option value="">All invoice types</option>
+        {% for val, lbl in invoice_types %}
+        <option value="{{ val }}" {% if inv_type == val %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Invoice #</th><th>Type</th><th>Ref ID(s)</th><th>Medicines / Lab Tests / Details</th><th>Patient</th><th>Paid / Total</th><th>Method</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for i in invoices %}
+        <tr>
+          <td>{{ i.invoice_number }}</td>
+          <td>{{ i.get_invoice_type_display }}</td>
+          <td><code>{{ i.references_display }}</code></td>
+          <td>{{ i.item_names_display }}</td>
+          <td>{{ i.patient_name }} ({{ i.patient_mrn }})</td>
+          <td>₹{{ i.amount_paid }} / ₹{{ i.amount }}</td>
+          <td>{{ i.get_payment_method_display }}</td>
+          <td><span class="badge status-{{ i.status }}">{{ i.get_status_display }}</span></td>
+          <td>
+            <a class="btn ghost" href="{% url 'invoice-detail' i.invoice_number %}">Print Invoice</a>
+            {% if i.status != 'paid' and i.status != 'void' %}
+            <form method="post" class="inline-row">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="collect_invoice">
+              <input type="hidden" name="invoice_number" value="{{ i.invoice_number }}">
+              <select name="payment_method">
+                <option value="cash">Cash</option>
+                <option value="upi">UPI</option>
+                <option value="card">Card</option>
+              </select>
+              <button class="btn primary" type="submit">Mark Paid</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9">No invoices yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+(() => {
+  const checks = document.querySelectorAll(".lab-check");
+  const totalEl = document.getElementById("lab-total");
+  const update = () => {
+    let sum = 0;
+    checks.forEach((cb) => {
+      if (cb.checked) sum += Number(cb.dataset.fee || 0);
+    });
+    if (totalEl) totalEl.textContent = "₹" + sum.toFixed(2);
+  };
+  checks.forEach((cb) => cb.addEventListener("change", update));
+})();
+</script>
+{% endblock %}

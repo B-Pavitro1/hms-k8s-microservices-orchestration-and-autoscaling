@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Staff Portal · {{ APP_NAME }}{% endblock %}
+{% block eyebrow %}Employee Self-Service{% endblock %}
+{% block heading %}{% if staff %}{{ staff.full_name }} ({{ staff.get_role_display }}){% else %}Staff Portal{% endif %}{% endblock %}
+{% block content %}
+{% if staff %}
+<section class="stat-grid">
+  <article><span>Employee ID</span><strong>{{ staff.employee_id }}</strong></article>
+  <article><span>Department</span><strong>{{ staff.department|default:"—" }}</strong></article>
+  <article><span>Status</span><strong>{{ staff.get_employment_status_display }}</strong></article>
+  <article><span>Base Salary</span><strong>₹{{ staff.base_salary }}</strong></article>
+</section>
+<section class="split">
+  <div class="panel">
+    <div class="panel-head"><h2>My Attendance</h2></div>
+    <ul class="plain-list">
+      {% for a in attendance %}
+      <li>{{ a.date }} — <span class="badge status-{{ a.status }}">{{ a.get_status_display }}</span> {{ a.remarks }}</li>
+      {% empty %}
+      <li>No attendance entries yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>My Leaves &amp; Salaries</h2></div>
+    <ul class="plain-list">
+      {% for l in leaves %}
+      <li>{{ l.start_date }} → {{ l.end_date }} ({{ l.get_leave_type_display }}) — <span class="badge status-{{ l.status }}">{{ l.get_status_display }}</span></li>
+      {% endfor %}
+      {% for s in salaries %}
+      <li>Salary {{ s.pay_month }}: ₹{{ s.net_amount }} — <span class="badge status-{{ s.payment_status }}">{{ s.get_payment_status_display }}</span></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% else %}
+<section class="panel"><p>No HR staff record linked to this user.</p></section>
+{% endif %}
+{% endblock %}

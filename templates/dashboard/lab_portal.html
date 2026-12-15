@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Lab Reports · {{ APP_NAME }}{% endblock %}
+{% block eyebrow %}Diagnostics &amp; Pathology{% endblock %}
+{% block heading %}Lab Test Orders &amp; Reports{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Order #</th><th>Patient</th><th>Test</th><th>Payment</th><th>Status</th><th>Update Lab Report</th></tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td>{{ o.order_code }}</td>
+          <td>{{ o.patient_name }} ({{ o.patient_mrn }})</td>
+          <td><strong>{{ o.test_name }}</strong><br><span class="muted small">{{ o.test_category }}</span></td>
+          <td>{{ o.get_payment_status_display }} ({{ o.get_payment_method_display }})</td>
+          <td><span class="badge status-{{ o.status }}">{{ o.get_status_display }}</span></td>
+          <td>
+            <form method="post" class="inline-stack">
+              {% csrf_token %}
+              <input type="hidden" name="order_code" value="{{ o.order_code }}">
+              <select name="status">
+                {% for val, lbl in statuses %}
+                <option value="{{ val }}" {% if o.status == val %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+              <input type="text" name="result_summary" value="{{ o.result_summary }}" placeholder="Result summary">
+              <input type="text" name="normal_range" value="{{ o.normal_range }}" placeholder="Normal range">
+              <button class="btn primary" type="submit">Publish</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No lab orders yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,4 +1,4 @@
-"""Shared Django settings for MedScale HMS microservices."""
+"""Shared Django settings for Medeepovi HMS microservices."""
 from __future__ import annotations
 
 import os
@@ -39,6 +39,9 @@ INSTALLED_APPS = [
     "apps.appointments",
     "apps.billing",
     "apps.notifications",
+    "apps.pharmacy",
+    "apps.lab",
+    "apps.hr",
     "apps.gateway",
     "apps.dashboard",
 ]
@@ -139,7 +142,7 @@ LOGIN_URL = "/login/"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/login/"
 
-JWT_ISSUER = os.environ.get("OIDC_ISSUER", "medscale-hms")
+JWT_ISSUER = os.environ.get("OIDC_ISSUER", "medeepovi-hms")
 JWT_AUDIENCE = os.environ.get("OIDC_AUDIENCE", "hms-services")
 
 LANGUAGE_CODE = "en-us"

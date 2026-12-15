@@ -4,27 +4,29 @@
 {% block heading %}Patients{% endblock %}
 {% block content %}
 <form class="toolbar" method="get">
-  <input type="search" name="q" value="{{ q }}" placeholder="Search MRN, name…">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search IP/OP ID, MRN, name, phone…">
   <button class="btn primary" type="submit">Search</button>
 </form>
 <section class="panel">
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>MRN</th><th>Name</th><th>DOB</th><th>Status</th><th>Blood</th><th>Contact</th></tr>
+        <tr><th>IP/OP ID</th><th>MRN</th><th>Name</th><th>Gender</th><th>DOB</th><th>Status</th><th>Blood</th><th>Contact</th></tr>
       </thead>
       <tbody>
         {% for p in patients %}
         <tr>
+          <td>{{ p.ip_op_id|default:p.mrn }}</td>
           <td><a href="{% url 'patient-detail' p.mrn %}">{{ p.mrn }}</a></td>
           <td>{{ p.full_name }}</td>
+          <td>{{ p.gender|default:"—" }}</td>
           <td>{{ p.date_of_birth }}</td>
           <td><span class="badge status-{{ p.status }}">{{ p.get_status_display }}</span></td>
           <td>{{ p.blood_type|default:"—" }}</td>
           <td>{{ p.phone|default:p.email }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="6">No patients. Run <code>python manage.py seed_demo</code>.</td></tr>
+        <tr><td colspan="8">No patients. Run <code>python manage.py seed_demo</code>.</td></tr>
         {% endfor %}
       </tbody>
     </table>

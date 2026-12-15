@@ -317,6 +317,75 @@ th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; colo
   line-height: 1.6;
   color: var(--ink);
 }
+.login-card.wide { max-width: 680px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.sep { border: 0; border-top: 1px solid var(--line); margin: 1.25rem 0; }
+.btn.danger { background: rgba(185, 28, 28, 0.12); color: var(--danger); border-color: rgba(185, 28, 28, 0.25); }
+.inline-row { display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap; }
+.inline-row select, .inline-row input { padding: 0.38rem 0.55rem; border-radius: 8px; border: 1px solid var(--line); font: inherit; }
+.inline-stack { display: grid; gap: 0.4rem; min-width: 240px; }
+.inline-stack input, .inline-stack select { padding: 0.4rem 0.55rem; border-radius: 8px; border: 1px solid var(--line); font: inherit; background: rgba(255,255,255,0.9); }
+
+.multi-box {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.75rem;
+  background: rgba(255, 255, 255, 0.65);
+}
+.multi-label { display: block; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.9rem; }
+.multi-list {
+  display: grid;
+  gap: 0.45rem;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+.multi-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.75);
+}
+.check-row {
+  display: flex !important;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+.check-row input[type="checkbox"] { min-width: 16px; width: 16px; height: 16px; }
+.qty-input { min-width: 68px !important; width: 68px !important; padding: 0.35rem 0.45rem !important; }
+.total-bar { margin-top: 0.6rem; font-size: 0.95rem; text-align: right; color: var(--teal-deep); }
+.phone-group { display: flex; align-items: stretch; }
+.phone-group span {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.7rem;
+  border: 1px solid rgba(19, 34, 31, 0.16);
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  background: rgba(15, 118, 110, 0.1);
+  font-weight: 700;
+  color: var(--teal-deep);
+}
+.phone-group input {
+  border-radius: 0 12px 12px 0 !important;
+  min-width: 0 !important;
+  flex: 1;
+}
+
+@media (max-width: 720px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+@media print {
+  .sidebar, .topbar, .no-print { display: none !important; }
+  .shell { display: block; }
+  body { background: #fff; color: #000; }
+  .panel { box-shadow: none; border: 1px solid #ccc; }
+}
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(8px); }

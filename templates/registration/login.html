@@ -16,12 +16,12 @@
       <div class="brand-mark" aria-hidden="true"></div>
       <div>
         <div class="brand-name">{{ APP_NAME }}</div>
-        <div class="brand-sub">Hospital Operations Portal · {{ APP_ENV|upper }}</div>
+        <div class="brand-sub">Hospital Operations Portal</div>
       </div>
     </div>
 
-    <h1>Operator sign in</h1>
-    <p class="muted">Sign in to access hospital operations, scheduling, billing, and cluster orchestration.</p>
+    <h1>Sign in</h1>
+    <p class="muted">Enter your hospital account credentials to continue.</p>
 
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
@@ -29,21 +29,16 @@
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ next }}">
       <label>Username
-        <input type="text" name="username" autocomplete="username" required autofocus placeholder="admin">
+        <input type="text" name="username" autocomplete="username" required autofocus placeholder="Enter username">
       </label>
       <label>Password
         <input type="password" name="password" autocomplete="current-password" required placeholder="••••••••">
       </label>
-      <button class="btn primary" type="submit">Sign in</button>
+      <div class="cta-row">
+        <button class="btn primary" type="submit">Sign in</button>
+        <a class="btn ghost" href="{% url 'register' %}">New Patient? Register</a>
+      </div>
     </form>
-
-    {% if show_demo_hint %}
-    <div class="demo-hint">
-      <strong>Local seeded accounts</strong> (run <code>python manage.py seed_demo</code>):
-      <br>Admin: <code>admin</code> / <code>Admin@12345</code>
-      <br>Clinician: <code>clinician</code> / <code>Clinician@123</code>
-    </div>
-    {% endif %}
   </main>
 </body>
 </html>

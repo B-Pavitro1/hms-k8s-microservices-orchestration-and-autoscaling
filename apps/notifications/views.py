@@ -4,7 +4,7 @@ from rest_framework.response import Response
 
 from apps.notifications.models import Notification
 from apps.notifications.serializers import NotificationSerializer
-from apps.notifications.tasks import dispatch_notification
+from apps.notifications.tasks import enqueue_notification
 
 
 class NotificationViewSet(viewsets.ModelViewSet):
@@ -16,7 +16,7 @@ class NotificationViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         notification = serializer.save()
-        dispatch_notification.delay(notification.id)
+        enqueue_notification(notification.id)
 
     @action(detail=True, methods=["post"])
     def resend(self, request, pk=None):
@@ -24,5 +24,5 @@ class NotificationViewSet(viewsets.ModelViewSet):
         notification.status = Notification.Status.PENDING
         notification.sent_at = None
         notification.save(update_fields=["status", "sent_at"])
-        dispatch_notification.delay(notification.id)
+        enqueue_notification(notification.id)
         return Response(NotificationSerializer(notification).data, status=status.HTTP_202_ACCEPTED)

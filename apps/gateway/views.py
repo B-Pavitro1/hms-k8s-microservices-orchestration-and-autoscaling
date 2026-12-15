@@ -14,8 +14,11 @@ from apps.appointments.models import Appointment
 from apps.billing.models import Invoice
 from apps.common.identity import require_operator
 from apps.doctors.models import Doctor
+from apps.hr.models import StaffMember
+from apps.lab.models import LabTestOrder
 from apps.notifications.models import Notification
 from apps.patients.models import Patient
+from apps.pharmacy.models import Medicine
 
 
 def _downstream_headers(request=None) -> dict[str, str]:
@@ -62,6 +65,9 @@ def aggregate_overview(request):
             "appointments": Appointment.objects.count(),
             "invoices": Invoice.objects.count(),
             "notifications": Notification.objects.count(),
+            "medicines": Medicine.objects.count(),
+            "lab_orders": LabTestOrder.objects.count(),
+            "staff": StaffMember.objects.count(),
             "appointments_today": Appointment.objects.filter(
                 status__in=["scheduled", "checked_in", "in_progress"]
             ).count(),
