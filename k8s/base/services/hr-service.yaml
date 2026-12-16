@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: hr-service
+  namespace: hms
+  labels:
+    app.kubernetes.io/name: hr-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: hr-service
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

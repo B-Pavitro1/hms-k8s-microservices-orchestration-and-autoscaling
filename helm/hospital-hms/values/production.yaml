@@ -32,6 +32,16 @@ services:
     replicas: 3
   notification-service:
     replicas: 3
+  pharmacy-service:
+    replicas: 3
+  lab-service:
+    replicas: 2
+    minReplicas: 2
+    maxReplicas: 10
+  hr-service:
+    replicas: 2
+    minReplicas: 2
+    maxReplicas: 6
   portal:
     replicas: 3
 

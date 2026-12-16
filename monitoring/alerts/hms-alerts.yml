@@ -1,24 +1,121 @@
 groups:
-  - name: hospital-hms
+  - name: medeepovi-application
     rules:
       - alert: HMSHighErrorRate
-        expr: sum(rate(hms_http_requests_total{status=~"5.."}[5m])) / sum(rate(hms_http_requests_total[5m])) > 0.05
+        expr: sum(rate(hms_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(hms_http_requests_total[5m])), 0.001) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: High 5xx error rate (>1%) on Medeepovi HMS services
+      - alert: HMSWarningErrorRate
+        expr: sum(rate(hms_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(hms_http_requests_total[5m])), 0.001) > 0.005
         for: 10m
         labels:
           severity: warning
         annotations:
-          summary: High 5xx rate on HMS services
-      - alert: HMSAppointmentBacklog
-        expr: hms_active_appointments > 200
-        for: 15m
+          summary: Elevated 5xx error rate (>0.5%) on Medeepovi HMS services
+      - alert: HMSHighP95Latency
+        expr: histogram_quantile(0.95, sum(rate(hms_http_request_duration_seconds_bucket[5m])) by (le)) > 0.8
+        for: 5m
         labels:
           severity: warning
         annotations:
-          summary: Active appointment backlog is elevated
+          summary: API p95 latency exceeded 800ms
+      - alert: HMSCriticalP95Latency
+        expr: histogram_quantile(0.95, sum(rate(hms_http_request_duration_seconds_bucket[5m])) by (le)) > 2.0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: API p95 latency exceeded 2s
+      - alert: HMSGatewayUnauthorizedSpike
+        expr: sum(rate(hms_http_requests_total{status="401"}[5m])) > 25
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Spike in 401 unauthorized requests at API gateway
+      - alert: HMSDownstreamServiceUnavailable
+        expr: sum(rate(hms_http_requests_total{status="503"}[5m])) > 0.5
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: Downstream microservice or DB returning 503
+
+  - name: medeepovi-kubernetes-hpa
+    rules:
       - alert: HMSPodRestarting
         expr: increase(kube_pod_container_status_restarts_total{namespace=~"hms-.*"}[30m]) > 3
         for: 5m
         labels:
           severity: critical
         annotations:
-          summary: HMS pod restarting frequently
+          summary: HMS pod restarting frequently in {{ $labels.namespace }}
+      - alert: HMSPodCrashLooping
+        expr: kube_pod_container_status_waiting_reason{namespace=~"hms-.*",reason="CrashLoopBackOff"} == 1
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: Pod {{ $labels.pod }} is in CrashLoopBackOff
+      - alert: HMSPodNotReady
+        expr: kube_pod_status_ready{namespace=~"hms-.*",condition="true"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Pod {{ $labels.pod }} not ready for >5m
+      - alert: HMSHPAMaxedOut
+        expr: kube_horizontalpodautoscaler_status_current_replicas{namespace=~"hms-.*"} >= kube_horizontalpodautoscaler_spec_max_replicas{namespace=~"hms-.*"}
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: HPA {{ $labels.horizontalpodautoscaler }} reached max replicas
+      - alert: HMSHighPodCPU
+        expr: sum(rate(container_cpu_usage_seconds_total{namespace=~"hms-.*",container!=""}[5m])) by (pod) > 0.45
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Pod {{ $labels.pod }} CPU usage nearing limit
+      - alert: HMSHighPodMemory
+        expr: sum(container_memory_working_set_bytes{namespace=~"hms-.*",container!=""}) by (pod) / 1048576 > 420
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Pod {{ $labels.pod }} memory usage above 420 MiB
+
+  - name: medeepovi-operations
+    rules:
+      - alert: HMSAppointmentBacklog
+        expr: hms_active_appointments > 200
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: Active appointment backlog is elevated (>200)
+      - alert: HMSZeroReplicasAvailable
+        expr: kube_deployment_status_replicas_available{namespace=~"hms-.*"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Deployment {{ $labels.deployment }} has 0 available replicas
+      - alert: HMSTargetScrapeDown
+        expr: up{job="hms-services"} == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus failed to scrape HMS pod {{ $labels.instance }}
+      - alert: HMSCeleryWorkerDown
+        expr: kube_deployment_status_replicas_available{namespace=~"hms-.*",deployment=~".*celery-worker"} == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: Celery notification worker has 0 available pods

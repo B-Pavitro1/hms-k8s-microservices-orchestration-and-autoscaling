@@ -1,5 +1,5 @@
 image:
-  repository: ghcr.io/example/hospital-hms
+  repository: bpavitro1/medeepovi-hms
   tag: latest
   pullPolicy: IfNotPresent
 
@@ -47,6 +47,15 @@ services:
     replicas: 1
   notification-service:
     role: notification
+    replicas: 1
+  pharmacy-service:
+    role: pharmacy
+    replicas: 1
+  lab-service:
+    role: lab
+    replicas: 1
+  hr-service:
+    role: hr
     replicas: 1
   portal:
     role: portal

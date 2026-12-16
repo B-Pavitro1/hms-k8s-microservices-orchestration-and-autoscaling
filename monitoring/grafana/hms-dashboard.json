@@ -1,12 +1,96 @@
 {
-  "title": "Medeepovi HMS",
+  "title": "Medeepovi HMS — Production Observability & HPA",
   "timezone": "browser",
-  "panels": [
-    {"type": "timeseries", "title": "Request rate", "targets": [{"expr": "sum(rate(hms_http_requests_total[1m])) by (path)"}]},
-    {"type": "timeseries", "title": "Latency p95", "targets": [{"expr": "histogram_quantile(0.95, sum(rate(hms_http_request_duration_seconds_bucket[5m])) by (le, path))"}]},
-    {"type": "stat", "title": "Active appointments", "targets": [{"expr": "hms_active_appointments"}]},
-    {"type": "timeseries", "title": "Desired replicas", "targets": [{"expr": "hms_pod_replicas_desired"}]}
-  ],
   "schemaVersion": 39,
-  "version": 1
+  "version": 2,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP Request Rate by Path",
+      "gridPos": {"x": 0, "y": 0, "w": 8, "h": 7},
+      "targets": [{"expr": "sum(rate(hms_http_requests_total[1m])) by (path)"}]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "5xx Error Rate (%)",
+      "gridPos": {"x": 8, "y": 0, "w": 8, "h": 7},
+      "targets": [{"expr": "100 * sum(rate(hms_http_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum(rate(hms_http_requests_total[5m])), 0.001)"}]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Service Availability (%)",
+      "gridPos": {"x": 16, "y": 0, "w": 8, "h": 7},
+      "targets": [{"expr": "100 * (1 - sum(rate(hms_http_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum(rate(hms_http_requests_total[5m])), 0.001))"}]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "API Latency p95 (seconds)",
+      "gridPos": {"x": 0, "y": 7, "w": 12, "h": 7},
+      "targets": [{"expr": "histogram_quantile(0.95, sum(rate(hms_http_request_duration_seconds_bucket[5m])) by (le, path))"}]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "API Latency p50 (seconds)",
+      "gridPos": {"x": 12, "y": 7, "w": 12, "h": 7},
+      "targets": [{"expr": "histogram_quantile(0.50, sum(rate(hms_http_request_duration_seconds_bucket[5m])) by (le, path))"}]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "HPA Current vs Desired Replicas",
+      "gridPos": {"x": 0, "y": 14, "w": 12, "h": 7},
+      "targets": [
+        {"expr": "kube_horizontalpodautoscaler_status_current_replicas{namespace=~\"hms-.*\"}", "legendFormat": "current {{horizontalpodautoscaler}}"},
+        {"expr": "kube_horizontalpodautoscaler_status_desired_replicas{namespace=~\"hms-.*\"}", "legendFormat": "desired {{horizontalpodautoscaler}}"}
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Pod CPU Usage (cores)",
+      "gridPos": {"x": 12, "y": 14, "w": 12, "h": 7},
+      "targets": [{"expr": "sum(rate(container_cpu_usage_seconds_total{namespace=~\"hms-.*\",container!=\"\"}[2m])) by (pod)"}]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Pod Memory Working Set (MiB)",
+      "gridPos": {"x": 0, "y": 21, "w": 12, "h": 7},
+      "targets": [{"expr": "sum(container_memory_working_set_bytes{namespace=~\"hms-.*\",container!=\"\"}) by (pod) / 1048576"}]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Active Appointments",
+      "gridPos": {"x": 12, "y": 21, "w": 6, "h": 7},
+      "targets": [{"expr": "hms_active_appointments"}]
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Pod Restarts (30m)",
+      "gridPos": {"x": 18, "y": 21, "w": 6, "h": 7},
+      "targets": [{"expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=~\"hms-.*\"}[30m]))"}]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "HTTP Status Codes Breakdown",
+      "gridPos": {"x": 0, "y": 28, "w": 12, "h": 7},
+      "targets": [{"expr": "sum(rate(hms_http_requests_total[2m])) by (status)"}]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Gateway Downstream 503 Rate",
+      "gridPos": {"x": 12, "y": 28, "w": 12, "h": 7},
+      "targets": [{"expr": "sum(rate(hms_http_requests_total{status=\"503\"}[5m])) by (path)"}]
+    }
+  ]
 }

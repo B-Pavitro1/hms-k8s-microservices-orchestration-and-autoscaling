@@ -1,5 +1,6 @@
 terraform {
   required_version = ">= 1.5.0"
+  backend "s3" {}
   required_providers {
     aws = {
       source  = "hashicorp/aws"
@@ -33,8 +34,12 @@ module "eks" {
 module "database" {
   source         = "../../modules/database"
   name           = "hms-dev"
+  vpc_id         = module.network.vpc_id
+  vpc_cidr       = module.network.vpc_cidr
+  subnet_ids     = module.network.private_subnet_ids
   engine         = "mysql"
   instance_class = "db.t3.micro"
   username       = var.db_username
   password       = var.db_password
+  multi_az       = false
 }

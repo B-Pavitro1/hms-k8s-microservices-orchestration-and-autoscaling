@@ -6,7 +6,7 @@ metadata:
 data:
   APP_ENV: "dev"
   DJANGO_SETTINGS_MODULE: "hms.settings.dev"
-  DJANGO_ALLOWED_HOSTS: "hms.local,hms.dev.example.com,api-gateway,patient-service,doctor-service,appointment-service,billing-service,notification-service,portal,localhost,127.0.0.1"
+  DJANGO_ALLOWED_HOSTS: "hms.local,hms.dev.example.com,api-gateway,patient-service,doctor-service,appointment-service,billing-service,notification-service,pharmacy-service,lab-service,hr-service,portal,localhost,127.0.0.1"
   CSRF_TRUSTED_ORIGINS: "http://hms.local,https://hms.dev.example.com"
   LOCAL_DATA_MODE: "false"
   RUN_MIGRATIONS: "false"
@@ -16,5 +16,8 @@ data:
   APPOINTMENT_SERVICE_URL: "http://appointment-service:8000"
   BILLING_SERVICE_URL: "http://billing-service:8000"
   NOTIFICATION_SERVICE_URL: "http://notification-service:8000"
+  PHARMACY_SERVICE_URL: "http://pharmacy-service:8000"
+  LAB_SERVICE_URL: "http://lab-service:8000"
+  HR_SERVICE_URL: "http://hr-service:8000"
   REDIS_URL: "redis://redis:6379/0"
   CELERY_BROKER_URL: "redis://redis:6379/1"

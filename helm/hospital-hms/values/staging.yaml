@@ -30,5 +30,11 @@ services:
     replicas: 2
   notification-service:
     replicas: 2
+  pharmacy-service:
+    replicas: 2
+  lab-service:
+    replicas: 2
+  hr-service:
+    replicas: 2
   portal:
     replicas: 2

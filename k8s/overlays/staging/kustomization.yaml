@@ -9,7 +9,7 @@ patches:
   - path: hpa/hpa-patch.yaml
   - path: ingress/ingress-patch.yaml
 images:
-  - name: ghcr.io/example/hospital-hms
+  - name: bpavitro1/medeepovi-hms
     newTag: staging
 namePrefix: ""
 labels:

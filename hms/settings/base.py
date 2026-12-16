@@ -68,6 +68,9 @@ ROOT_URLCONF = {
     "appointment": "hms.urls_appointment",
     "billing": "hms.urls_billing",
     "notification": "hms.urls_notification",
+    "pharmacy": "hms.urls_pharmacy",
+    "lab": "hms.urls_lab",
+    "hr": "hms.urls_hr",
 }.get(DJANGO_SERVICE, "hms.urls")
 
 TEMPLATES = [
@@ -216,6 +219,9 @@ SERVICE_URLS = {
     "appointment": os.environ.get("APPOINTMENT_SERVICE_URL", "http://appointment-service:8000"),
     "billing": os.environ.get("BILLING_SERVICE_URL", "http://billing-service:8000"),
     "notification": os.environ.get("NOTIFICATION_SERVICE_URL", "http://notification-service:8000"),
+    "pharmacy": os.environ.get("PHARMACY_SERVICE_URL", "http://pharmacy-service:8000"),
+    "lab": os.environ.get("LAB_SERVICE_URL", "http://lab-service:8000"),
+    "hr": os.environ.get("HR_SERVICE_URL", "http://hr-service:8000"),
     "gateway": os.environ.get("GATEWAY_URL", "http://api-gateway:8000"),
 }
 

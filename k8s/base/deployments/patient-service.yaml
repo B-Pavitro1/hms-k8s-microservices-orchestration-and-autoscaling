@@ -9,6 +9,11 @@ metadata:
     app.kubernetes.io/part-of: hospital-hms
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: patient-service
@@ -23,13 +28,18 @@ spec:
         prometheus.io/port: "8000"
         prometheus.io/path: /metrics
     spec:
+      terminationGracePeriodSeconds: 30
       containers:
         - name: app
-          image: ghcr.io/example/hospital-hms:latest
+          image: bpavitro1/medeepovi-hms:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 8000
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           env:
             - name: DJANGO_SERVICE
               value: "patient"

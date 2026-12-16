@@ -19,3 +19,36 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: api-gateway
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: hms-appointment-pdb
+  namespace: hms
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: appointment-service
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: hms-patient-pdb
+  namespace: hms
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: patient-service
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: hms-pharmacy-pdb
+  namespace: hms
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pharmacy-service

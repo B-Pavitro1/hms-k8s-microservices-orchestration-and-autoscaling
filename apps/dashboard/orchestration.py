@@ -50,6 +50,24 @@ SERVICES = [
         "description": "Email/SMS/in-app notifications via Celery workers.",
     },
     {
+        "name": "pharmacy-service",
+        "role": "pharmacy",
+        "port": 8006,
+        "description": "Medicine stock, expiry/discount rules, prescriptions, and dispensing.",
+    },
+    {
+        "name": "lab-service",
+        "role": "lab",
+        "port": 8007,
+        "description": "Diagnostic lab test orders and report history.",
+    },
+    {
+        "name": "hr-service",
+        "role": "hr",
+        "port": 8008,
+        "description": "Staff directory, salaries, leaves, attendance, and HR activities.",
+    },
+    {
         "name": "portal",
         "role": "portal",
         "port": 8047,

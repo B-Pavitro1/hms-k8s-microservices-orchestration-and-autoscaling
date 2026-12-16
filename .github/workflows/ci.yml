@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build image
-        run: docker build -t hospital-hms:${{ github.sha }} .
+        run: docker build -t bpavitro1/medeepovi-hms:${{ github.sha }} .
 
   kustomize:
     runs-on: ubuntu-latest

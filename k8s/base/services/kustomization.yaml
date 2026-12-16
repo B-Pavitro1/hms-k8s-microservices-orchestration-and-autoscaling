@@ -7,4 +7,7 @@ resources:
   - appointment-service.yaml
   - billing-service.yaml
   - notification-service.yaml
+  - pharmacy-service.yaml
+  - lab-service.yaml
+  - hr-service.yaml
   - portal.yaml

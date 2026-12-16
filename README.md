@@ -18,10 +18,12 @@ End-to-end **Hospital Management System** built with **Python** and **Django**, 
 | --- | --- |
 | Application | Django 6, Django REST Framework, Celery, Redis, MySQL 8 / MariaDB (`mysqlclient` / `PyMySQL`), WhiteNoise, Gunicorn |
 | Auth & Security | Role-based Django session login (`/login/`), HS256/OIDC Bearer JWT (`/api/auth/token/`), `X-Internal-Service-Token`, `Sec-Fetch-Site` CSRF defense |
-| Services | Portal UI, API gateway, patient, doctor, appointment, billing, notification, pharmacy, lab, HR + Celery worker |
-| Containers | Multi-stage Dockerfile, Docker Compose (MySQL 8.4, phpMyAdmin, Redis 7, Nginx, microservices, Celery worker) |
-| Kubernetes | Deployments, Services, Ingress-NGINX, ConfigMaps, Secrets, NetworkPolicies, PDBs, DB migration Job |
-| Autoscaling | HorizontalPodAutoscaler (`autoscaling/v2` CPU/memory) with environment-specific min/max replicas |
+| Services | Portal UI, API gateway (HTTP proxy), patient, doctor, appointment, billing, notification, pharmacy, lab, HR + Celery worker |
+| Containers | Multi-stage Dockerfile (`bpavitro1/medeepovi-hms`), Docker Compose (MySQL 8.4, phpMyAdmin, Redis 7, Nginx, all microservices, Celery worker) |
+| Kubernetes | RollingUpdate zero-downtime Deployments, `preStop` hooks, Services, Ingress-NGINX, ConfigMaps, Secrets, NetworkPolicies, PDBs, DB migration Job |
+| Autoscaling | HorizontalPodAutoscaler (`autoscaling/v2` CPU/memory) scaling 10+ replicas + `scripts/loadtest-k6.js` (99.9% availability target) |
+| Platform | Terraform AWS modules (`ap-southeast-2`): VPC (IGW/NAT), Amazon EKS, RDS MySQL 8, CloudWatch logs, S3 + DynamoDB remote state |
+| Observability | `/healthz`, `/readyz`, `/metrics`, 12-panel Grafana dashboard, 16 Alertmanager alert rules |
 | Delivery | Kustomize overlays + Helm chart (`dev` / `staging` / `production`) |
 | Observability | `/healthz`, `/readyz`, `/metrics` (Prometheus, token-protected), Grafana dashboard, Alertmanager rules |
 | CI/CD | GitHub Actions: Django check + tests → Docker build → Kustomize validation → Helm deploy |
@@ -37,10 +39,11 @@ End-to-end **Hospital Management System** built with **Python** and **Django**, 
    ```sql
    CREATE DATABASE medeepovi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
-3. **Create `.env`** from `.env.example`:
+3. **Create `.env`** from `.env.dev` (or configure `.env.staging` / `.env.production` for deployed environments):
    ```powershell
-   Copy-Item .env.example .env
+   Copy-Item .env.dev .env
    ```
+   *(For local XAMPP MySQL without Docker, set `MYSQL_HOST=127.0.0.1`, `MYSQL_PORT=3306`, `MYSQL_USER=root`, `MYSQL_PASSWORD=`, `LOCAL_DATA_MODE=true`, and `DATABASE_URL=` in `.env`.)*
 4. **Create a virtual environment and install dependencies**:
    ```powershell
    python -m venv .venv
@@ -76,7 +79,7 @@ New patients can also self-register at `/register/`.
 ### Option B: Full Microservices Stack via Docker Compose (MySQL + phpMyAdmin + Redis + Nginx)
 
 ```bash
-cp .env.example .env
+cp .env.dev .env
 docker compose up --build -d
 ```
 
@@ -111,6 +114,26 @@ helm upgrade --install hms ./helm/hospital-hms \
 | dev | hms-dev | 1× each | 1–3 @ 70% CPU |
 | staging | hms-staging | 2× each | 2–6 @ 65% CPU |
 | production | hms-production | 2–4× (`doctor`: 2, `appointment`: 4, others: 3) | 2–12 @ 60% CPU |
+
+## Terraform (AWS `ap-southeast-2` + Remote State)
+
+```bash
+# 1. Bootstrap S3 state bucket + DynamoDB lock table once
+cd terraform/backend-bootstrap
+terraform init && terraform apply
+
+# 2. Provision dev / staging / production (VPC, EKS, RDS MySQL)
+cd ../environments/dev
+cp terraform.tfvars.example terraform.tfvars   # set db_password
+terraform init -backend-config=backend.hcl
+terraform plan
+```
+
+## Peak Traffic Load Test (HPA Verification)
+
+```bash
+k6 run -e BASE_URL=https://hms.staging.example.com -e USERNAME=admin -e PASSWORD=Admin@12345 scripts/loadtest-k6.js
+```
 
 ## API surface (gateway)
 

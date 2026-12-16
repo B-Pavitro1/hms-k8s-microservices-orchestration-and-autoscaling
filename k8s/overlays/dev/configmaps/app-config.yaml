@@ -7,5 +7,5 @@ data:
   APP_ENV: "dev"
   DJANGO_SETTINGS_MODULE: "hms.settings.dev"
   DJANGO_DEBUG: "false"
-  DJANGO_ALLOWED_HOSTS: "hms.dev.example.com,api-gateway,patient-service,doctor-service,appointment-service,billing-service,notification-service,portal,localhost,127.0.0.1"
+  DJANGO_ALLOWED_HOSTS: "hms.dev.example.com,api-gateway,patient-service,doctor-service,appointment-service,billing-service,notification-service,pharmacy-service,lab-service,hr-service,portal,localhost,127.0.0.1"
   CSRF_TRUSTED_ORIGINS: "http://hms.dev.example.com,https://hms.dev.example.com"

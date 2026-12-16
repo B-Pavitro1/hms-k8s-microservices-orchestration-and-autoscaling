@@ -1,12 +1,12 @@
-# Local/dev full-stack Compose with MySQL 8, phpMyAdmin, Redis, Celery, and Nginx.
-# Copy .env.example -> .env to customize credentials before `docker compose up --build`.
+# Full-stack Compose with MySQL 8, phpMyAdmin, Redis, Celery, Nginx, and all HMS microservices.
+# Customize credentials via .env or .env.dev before running `docker compose up --build`.
 
 x-hms-env: &hms-env
   DJANGO_SETTINGS_MODULE: hms.settings.dev
   APP_ENV: dev
-  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-compose-secret-change-me}
-  DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
-  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,api-gateway,patient-service,doctor-service,appointment-service,billing-service,notification-service,portal,nginx}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-compose-secret-key-minimum-32-bytes}
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,api-gateway,patient-service,doctor-service,appointment-service,billing-service,notification-service,pharmacy-service,lab-service,hr-service,portal,nginx}
   DATABASE_URL: mysql://${MYSQL_USER:-hms}:${MYSQL_PASSWORD:-hms_dev_password}@mysql:3306/${MYSQL_DATABASE:-medeepovi}
   REDIS_URL: redis://redis:6379/0
   CELERY_BROKER_URL: redis://redis:6379/1
@@ -20,6 +20,9 @@ x-hms-env: &hms-env
   APPOINTMENT_SERVICE_URL: http://appointment-service:8000
   BILLING_SERVICE_URL: http://billing-service:8000
   NOTIFICATION_SERVICE_URL: http://notification-service:8000
+  PHARMACY_SERVICE_URL: http://pharmacy-service:8000
+  LAB_SERVICE_URL: http://lab-service:8000
+  HR_SERVICE_URL: http://hr-service:8000
 
 services:
   mysql:
@@ -71,8 +74,6 @@ services:
     environment:
       <<: *hms-env
       DJANGO_SERVICE: gateway
-      RUN_MIGRATIONS: "false"
-      SEED_DEMO: "false"
     depends_on:
       mysql:
         condition: service_healthy
@@ -136,6 +137,33 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+
+  pharmacy-service:
+    build: .
+    environment:
+      <<: *hms-env
+      DJANGO_SERVICE: pharmacy
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+
+  lab-service:
+    build: .
+    environment:
+      <<: *hms-env
+      DJANGO_SERVICE: lab
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+
+  hr-service:
+    build: .
+    environment:
+      <<: *hms-env
+      DJANGO_SERVICE: hr
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
 
   worker:
     build: .

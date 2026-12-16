@@ -1,18 +1,19 @@
-"""API gateway aggregation and downstream service health endpoints."""
+"""API gateway aggregation, downstream health checks, and HTTP reverse proxy."""
 from __future__ import annotations
 
 import os
 
 import requests
 from django.conf import settings
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from apps.appointments.models import Appointment
 from apps.billing.models import Invoice
-from apps.common.identity import require_operator
+from apps.common.identity import require_operator, resolve_request_user
 from apps.doctors.models import Doctor
 from apps.hr.models import StaffMember
 from apps.lab.models import LabTestOrder
@@ -30,6 +31,9 @@ def _downstream_headers(request=None) -> dict[str, str]:
         auth = request.headers.get("Authorization")
         if auth:
             headers["Authorization"] = auth
+        content_type = request.headers.get("Content-Type")
+        if content_type:
+            headers["Content-Type"] = content_type
     return headers
 
 
@@ -52,6 +56,41 @@ def _proxy_get(service: str, path: str, request=None):
         return payload, None, resp.status_code
     except requests.RequestException as exc:
         return None, {"detail": str(exc), "service": service}, 503
+
+
+@csrf_exempt
+def proxy_to_service(request, service: str):
+    """Reverse-proxy /api/* calls to the owning downstream microservice."""
+    if resolve_request_user(request) is None:
+        return JsonResponse(
+            {"detail": "Authentication credentials were not provided."}, status=401
+        )
+
+    base = settings.SERVICE_URLS.get(service)
+    if not base:
+        return JsonResponse({"detail": f"Unknown service {service}"}, status=502)
+
+    target_url = f"{base.rstrip('/')}{request.path}"
+    query = request.META.get("QUERY_STRING", "")
+    if query:
+        target_url = f"{target_url}?{query}"
+
+    try:
+        upstream = requests.request(
+            method=request.method,
+            url=target_url,
+            headers=_downstream_headers(request),
+            data=request.body if request.method not in {"GET", "HEAD"} else None,
+            timeout=5,
+        )
+        content_type = upstream.headers.get("Content-Type", "application/json")
+        return HttpResponse(
+            upstream.content,
+            status=upstream.status_code,
+            content_type=content_type,
+        )
+    except requests.RequestException as exc:
+        return JsonResponse({"detail": str(exc), "service": service}, status=503)
 
 
 @api_view(["GET"])
@@ -82,6 +121,9 @@ def aggregate_overview(request):
         ("appointment", "/api/appointments/", "appointments"),
         ("billing", "/api/invoices/", "invoices"),
         ("notification", "/api/notifications/", "notifications"),
+        ("pharmacy", "/api/medicines/", "medicines"),
+        ("lab", "/api/lab-orders/", "lab_orders"),
+        ("hr", "/api/hr/staff/", "staff"),
     ]:
         payload, err, code = _proxy_get(service, path, request=request)
         if err:
@@ -98,7 +140,16 @@ def downstream_health(request):
     """Aggregate /readyz across all domain microservices."""
     results = {}
     all_healthy = True
-    for service in ("patient", "doctor", "appointment", "billing", "notification"):
+    for service in (
+        "patient",
+        "doctor",
+        "appointment",
+        "billing",
+        "notification",
+        "pharmacy",
+        "lab",
+        "hr",
+    ):
         payload, err, code = _proxy_get(service, "/readyz", request=request)
         ok = err is None and code == 200
         if not ok:
@@ -112,7 +163,8 @@ def downstream_health(request):
 def gateway_routes(request):
     return JsonResponse(
         {
-            "gateway": "hms-api-gateway",
+            "gateway": "medeepovi-api-gateway",
+            "mode": "local" if settings.LOCAL_DATA_MODE else "proxy",
             "routes": [
                 "/api/auth/token/",
                 "/api/gateway/overview/",
@@ -122,6 +174,15 @@ def gateway_routes(request):
                 "/api/appointments/",
                 "/api/invoices/",
                 "/api/notifications/",
+                "/api/medicines/",
+                "/api/prescriptions/",
+                "/api/dispenses/",
+                "/api/lab-orders/",
+                "/api/hr/staff/",
+                "/api/hr/salaries/",
+                "/api/hr/leaves/",
+                "/api/hr/attendance/",
+                "/api/hr/activities/",
                 "/healthz",
                 "/readyz",
                 "/metrics",

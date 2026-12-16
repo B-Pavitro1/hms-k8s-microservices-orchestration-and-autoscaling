@@ -1,5 +1,6 @@
 terraform {
   required_version = ">= 1.5.0"
+  backend "s3" {}
   required_providers {
     aws = {
       source  = "hashicorp/aws"
@@ -27,14 +28,19 @@ module "eks" {
   node_instance_types = ["m5.large"]
   desired_capacity    = 4
   min_size            = 3
-  max_size            = 8
+  max_size            = 12
 }
 
 module "database" {
-  source         = "../../modules/database"
-  name           = "hms-production"
-  engine         = "mysql"
-  instance_class = "db.r5.large"
-  username       = var.db_username
-  password       = var.db_password
+  source              = "../../modules/database"
+  name                = "hms-production"
+  vpc_id              = module.network.vpc_id
+  vpc_cidr            = module.network.vpc_cidr
+  subnet_ids          = module.network.private_subnet_ids
+  engine              = "mysql"
+  instance_class      = "db.r5.large"
+  username            = var.db_username
+  password            = var.db_password
+  multi_az            = true
+  deletion_protection = true
 }
